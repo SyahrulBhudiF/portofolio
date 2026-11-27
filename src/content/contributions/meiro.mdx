@@ -2,6 +2,20 @@
 title: meiro
 repository: https://github.com/elianiva/meiro
 entries:
+  - title: Position opening lyrics below the controls
+    date: 2026-11-24
+    description: Moved the opening synced lyric below the player controls while keeping later lines centered on the currently sung lyric.
+    pullRequest: https://github.com/elianiva/meiro/pull/322
+  - title: Add word-synced lyrics from multiple providers
+    date: 2026-11-23
+    description: Replaced the separate Better Lyrics and LRCLIB clients with a shared lyrics engine that prefers word-synced results, keeps YouTube Music as a fallback, and prefetches lyrics for the next queued track.
+    highlights:
+      - Checks cached results first, then queries providers in stages and ranks word-synced lyrics ahead of line-synced and plain text.
+      - Handles Better Lyrics lookup by both track length and artist/title, recovering tracks previously missed by one cache key.
+      - Verified word-synced results for all 12 sampled tracks across multiple languages.
+    pullRequest: https://github.com/elianiva/meiro/pull/316
+    issues:
+      - https://github.com/elianiva/meiro/issues/315
   - title: Leave Shift+scroll to the shelf
     date: 2026-11-03
     description: Stopped Shift+scroll at the top of Home from triggering pull-to-refresh so the shelf under the pointer receives the gesture and scrolls horizontally.
