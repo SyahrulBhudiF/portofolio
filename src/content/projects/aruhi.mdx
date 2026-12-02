@@ -1,7 +1,7 @@
 ---
 title: Aruhi
 type: Discord Bot
-description: A Discord bot for drafting and publishing posts to LinkedIn and Instagram, with per-user account connections and a Cloudflare Worker backend.
+description: Draft posts privately in Discord, preview them, and publish to LinkedIn, Instagram, or both from your own accounts.
 date: 2026-12-02
 role: Product Engineer
 hasImage: true
@@ -23,4 +23,6 @@ stack:
   - { name: Alchemy, url: https://alchemy.run/ }
 ---
 
-Aruhi lets people connect their own LinkedIn and Instagram accounts to a Discord bot, compose a post with an image, preview it, choose where to publish, and see a result for each platform. It runs as a Cloudflare Worker using Discord HTTP interactions, with Cloudflare R2 for images and KV for account tokens.
+Each Discord user connects their own accounts. They can preview a post with an image, choose where to publish, and see a result for each selected platform. Only the draft's creator can change or publish it, and drafts expire after 24 hours.
+
+Aruhi runs on a Cloudflare Worker. Durable Objects coordinate draft actions so repeated clicks don't publish the same draft twice. Account tokens are encrypted and stored in the account Durable Object's transactional storage. Cloudflare R2 holds temporary JPEGs for Instagram; Aruhi removes them after the publish attempt.
