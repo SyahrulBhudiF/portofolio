@@ -13,6 +13,9 @@ const projectCollection = defineCollection({
     slug: z.string().optional(),
     date: z.coerce.date(),
     description: z.string(),
+    /** Optional CSS aspect ratio for gallery thumbnails, such as "4 / 3".
+     *  The lightbox still shows the full uncropped image. */
+    galleryAspect: z.string().optional(),
     /** Extra shots for the detail page. `src` resolves inside the project's
      *  own asset folder, so it is a bare filename, not a path. */
     gallery: z

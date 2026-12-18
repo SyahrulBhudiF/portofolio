@@ -1,0 +1,28 @@
+---
+title: Kasane
+type: Desktop Application
+description: A native, local-first desktop app for syncing folders with Google Drive and keeping recoverable local file history.
+date: 2026-12-07
+role: Product Engineer
+sourceClient: https://github.com/SyahrulBhudiF/Kasane
+galleryAspect: "4 / 3"
+gallery:
+  - src: folder-browser.webp
+    alt: Kasane folder browser showing Family Photos with search and filters and a sunset image preview
+    caption: Folder browser and preview
+  - src: history.webp
+    alt: Kasane history view showing snapshots for Family Photos and an inline diff for trip-notes.txt
+    caption: Local history and diffs
+  - src: dark-mode.webp
+    alt: Kasane overview dashboard in dark mode with synced folder status and recent activity
+    caption: Dark mode
+stack:
+  - { name: Golang, url: https://go.dev/doc/ }
+  - { name: MyGO, url: https://mygo.run/ }
+  - { name: Google Drive, url: https://developers.google.com/drive }
+  - { name: Bazel, url: https://bazel.build/ }
+---
+
+Kasane keeps local folders in sync with Google Drive while preserving recoverable file history. It supports multiple Google Drive accounts, configurable sync directions and exclude rules, inline previews for images, PDFs, and text, and local snapshots with diffs and safety-snapshot restores.
+
+The app is built in Go with MyGO and ships as a native desktop app with no Electron, webview, or backend server. OAuth tokens stay in the OS keyring, transfers are checkpointed to a local journal that survives restarts and offline drops, and the interface supports System, Light, and Dark themes.

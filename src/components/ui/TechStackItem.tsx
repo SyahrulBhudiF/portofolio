@@ -56,7 +56,7 @@ const TechStackItem: React.FC<TechStackItemProps> = ({
       <div className="retro-block-inner flex items-center justify-center gap-2">
         <div className="relative block mr-1">
           <img
-            src={`/assets/icon/${tech.toLowerCase()}.svg`}
+            src={`/assets/icon/${tech.toLowerCase().replace(/\s+/g, "")}.svg`}
             alt=""
             loading="lazy"
             className={cn(
@@ -66,7 +66,7 @@ const TechStackItem: React.FC<TechStackItemProps> = ({
           />
         </div>
         {showLabel && (
-          <p className="text-purple-200 group-hover:text-white transition-colors duration-200 ease-out">
+          <p className="whitespace-nowrap text-purple-200 group-hover:text-white transition-colors duration-200 ease-out">
             {tech}
           </p>
         )}

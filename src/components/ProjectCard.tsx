@@ -96,7 +96,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars })
                 .map((stack) => (
                   <img
                     key={stack.name}
-                    src={`/assets/icon/${stack.name.toLowerCase()}.svg`}
+                    src={`/assets/icon/${stack.name.toLowerCase().replace(/\s+/g, "")}.svg`}
                     alt=""
                     className="h-10 w-10 brightness-150 max-sm:h-8 max-sm:w-8"
                     loading="lazy"
@@ -139,7 +139,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars })
         {shown.map((stack) => (
           <li key={stack.name}>
             <img
-              src={`/assets/icon/${stack.name.toLowerCase()}.svg`}
+              src={`/assets/icon/${stack.name.toLowerCase().replace(/\s+/g, "")}.svg`}
               alt={stack.name}
               className="h-6 w-6 brightness-150"
               loading="lazy"

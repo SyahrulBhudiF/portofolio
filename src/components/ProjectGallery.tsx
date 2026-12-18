@@ -12,6 +12,7 @@ export interface GalleryImage {
 
 interface Props {
   images: GalleryImage[];
+  aspect?: string;
 }
 
 // Inline, because components.css is unlayered and would beat a Tailwind
@@ -26,12 +27,13 @@ interface GalleryItemProps {
   image: GalleryImage;
   index: number;
   images: GalleryImage[];
+  aspect?: string;
   reduceMotion: ReturnType<typeof useReducedMotion>;
 }
 
 // The selection belongs to the item that opened the dialog. That keeps the
 // static gallery grid outside the state update when opening or paging images.
-const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, reduceMotion }) => {
+const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect, reduceMotion }) => {
   const [openAt, setOpenAt] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const isOpen = openAt !== null;
@@ -70,7 +72,7 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, reduceMotion 
 
   return (
     <m.li
-      className="@container"
+      className="@container w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)]"
       initial={reduceMotion ? false : { opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
@@ -83,7 +85,13 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, reduceMotion 
       >
         <Magnetic className="block">
           <span className="pixel-photo block" style={THUMB_FRAME}>
-            <img src={image.src} alt={image.alt} loading="lazy" className="block w-full" />
+            <img
+              src={image.src}
+              alt={image.alt}
+              loading="lazy"
+              style={aspect ? { aspectRatio: aspect } : undefined}
+              className={aspect ? "block w-full object-contain" : "block w-full"}
+            />
           </span>
         </Magnetic>
         {image.caption && (
@@ -165,20 +173,21 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, reduceMotion 
   );
 };
 
-const ProjectGallery: FC<Props> = ({ images }) => {
+const ProjectGallery: FC<Props> = ({ images, aspect }) => {
   const reduceMotion = useReducedMotion();
 
   if (images.length === 0) return null;
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <ul className="grid grid-cols-2 gap-4 sm:gap-6">
+      <ul className="flex flex-wrap justify-center gap-4 sm:gap-6">
         {images.map((image, index) => (
           <GalleryItem
             key={image.src}
             image={image}
             index={index}
             images={images}
+            aspect={aspect}
             reduceMotion={reduceMotion}
           />
         ))}
