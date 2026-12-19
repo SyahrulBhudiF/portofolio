@@ -1,35 +1,52 @@
 ---
 import { getCollection } from "astro:content";
-import ProjectsContainer from "@/components/ProjectsContainer";
+import { InitialProject, RemainingProjects } from "@/components/ProjectsContainer";
 import { getGitHubStars } from "@/lib/github";
-import type { Project } from "@/model/projects";
+import { projectImage } from "@/lib/projectImages";
+import type { ProjectSummary } from "@/model/projects";
 
 const personalProjects = await getCollection("projects");
-const sortedPersonalProjects = personalProjects.sort((a: Project, b: Project) =>
+const sortedPersonalProjects = personalProjects.sort((a, b) =>
   a.data.date > b.data.date ? -1 : 1,
 );
 
-// Two full rows of the two-up grid, so the fold never lands on a lone card.
-const initialProjects = sortedPersonalProjects.slice(0, 4);
-const remainingProjects = sortedPersonalProjects.slice(4);
-const projectStars = await getGitHubStars(
+const stars = await getGitHubStars(
   sortedPersonalProjects.flatMap(({ data }) => [
     data.sourceClient,
     data.sourceServer,
     data.sourceModel,
   ]),
 );
+const projects: ProjectSummary[] = sortedPersonalProjects.map(({ id, data }) => {
+  const { date, gallery, galleryAspect, hasImage, stack, slug, ...summary } = data;
+  return {
+    ...summary,
+    slug: slug ?? id,
+    stack: stack.map(({ name }) => name),
+    cover: hasImage ? projectImage(`/assets/projects/${id}/cover.webp`) : undefined,
+    stars: [data.sourceClient, data.sourceServer, data.sourceModel].reduce(
+      (total, url) => total + (url ? (stars[url] ?? 0) : 0),
+      0,
+    ),
+  };
+});
+
+// Two full rows of the two-up grid, so the fold never lands on a lone card.
+const initialProjects = projects.slice(0, 4);
+const remainingProjects = projects.slice(4);
 ---
 <section
         class="text-white w-full h-fit flex justify-center relative z-10 px-16 pt-20 pb-20 max-md:px-4 max-md:pt-14 max-md:pb-14"
         id="projects">
     <div class="flex w-full max-w-6xl flex-col items-start gap-8 z-10">
         <h2 class="section-title">Projects</h2>
-        <ProjectsContainer
-                initialProjects={initialProjects}
-                remainingProjects={remainingProjects}
-                stars={projectStars}
-                client:idle
-        />
+        <div class="grid w-full grid-cols-1 items-stretch gap-6 sm:grid-cols-2" style="overflow-anchor: none">
+            {initialProjects.map((project) => (
+                <InitialProject project={project} client:visible={{ rootMargin: "600px" }} />
+            ))}
+            {remainingProjects.length > 0 && (
+                <RemainingProjects projects={remainingProjects} client:visible={{ rootMargin: "600px" }} />
+            )}
+        </div>
     </div>
 </section>

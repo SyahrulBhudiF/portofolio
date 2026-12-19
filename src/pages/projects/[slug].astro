@@ -5,6 +5,7 @@ import ProjectGallery from "@/components/ProjectGallery";
 import TechStackItem from "@/components/ui/TechStackItem";
 import Layout from "@/layouts/Layout.astro";
 import { getGitHubStars } from "@/lib/github";
+import { projectImage } from "@/lib/projectImages";
 
 type Project = CollectionEntry<"projects">;
 
@@ -47,10 +48,10 @@ const { Content } = await render(project);
 const hasOverview = Boolean(project.body?.trim());
 
 const assetBase = `/assets/projects/${project.id}`;
-const cover = data.hasImage ? `${assetBase}/cover.webp` : null;
+const cover = data.hasImage ? projectImage(`${assetBase}/cover.webp`) : null;
 const gallery = data.gallery.map((image) => ({
   ...image,
-  src: `${assetBase}/${image.src}`,
+  ...projectImage(`${assetBase}/${image.src}`),
 }));
 
 const dateLabel = data.date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -91,7 +92,8 @@ const sourceLinks = [
                             from 1.41 to 1.86, and one ratio cropped the tallest
                             by a fifth. max-h keeps even the tallest above the
                             fold; object-contain means it shrinks, never crops. */}
-                        <img src={cover} alt={`${data.title} cover`} class="max-h-[70vh] w-full object-contain" loading="eager"/>
+                        <img src={cover.src} srcset={cover.srcSet} sizes={cover.srcSet && "(max-width: 767px) calc(100vw - 2rem), min(100vw - 8rem, 64rem)"}
+                             alt={`${data.title} cover`} class="max-h-[70vh] w-full object-contain" fetchpriority="high" decoding="async"/>
                     </div>
             )}
 
@@ -183,7 +185,7 @@ const sourceLinks = [
             <nav class="flex flex-wrap items-center justify-between gap-4 border-t-2 border-accent-muted pt-6">
                 {previous ? (
                         <a
-                                href={`/projects/${projectSlug(previous)}`}
+                                href={`/projects/${projectSlug(previous)}/`} data-astro-prefetch="hover"
                                 class="flex min-w-0 flex-col outline-none hover:text-purple-100 focus-visible:text-purple-100"
                         >
                             <span class="font-mono text-xs tracking-[0.12em] text-purple-200/70 uppercase">&lsaquo; Newer</span>
@@ -193,7 +195,7 @@ const sourceLinks = [
 
                 {next ? (
                         <a
-                                href={`/projects/${projectSlug(next)}`}
+                                href={`/projects/${projectSlug(next)}/`} data-astro-prefetch="hover"
                                 class="flex min-w-0 flex-col text-right outline-none hover:text-purple-100 focus-visible:text-purple-100"
                         >
                             <span class="font-mono text-xs tracking-[0.12em] text-purple-200/70 uppercase">Older &rsaquo;</span>

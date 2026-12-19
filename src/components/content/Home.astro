@@ -1,12 +1,10 @@
 ---
 import { FileUser, Mail } from "lucide-react";
-import rinGif from "@/assets/rin.gif";
+import portrait from "@/assets/rin.webp";
 import { GithubIcon, LinkedinIcon } from "../BrandIcons";
 import SliderHome from "../SliderHome";
 
 // Square-mask tiles: [class, x, y, w, h] in 800x700 artboard units.
-// One source of truth; rendered in both the SVG mask and the outline layer
-// so both animate in sync (same class = same CSS keyframes).
 const PORTRAIT_TILES: [string, number, number, number, number][] = [
   ["s1", 220, 110, 112, 74],
   ["s2", 332, 104, 148, 78],
@@ -41,53 +39,52 @@ const PORTRAIT_TILES: [string, number, number, number, number][] = [
   ["s31", 290, 575, 120, 40],
   ["s32", 400, 570, 116, 44],
   ["s33", 516, 562, 86, 42],
-  ["f1", 200, 60, 28, 20],
-  ["f2", 300, 52, 38, 30],
-  ["f3", 420, 58, 30, 21],
-  ["f4", 540, 55, 34, 31],
-  ["f5", 650, 65, 22, 18],
-  ["f6", 50, 170, 24, 22],
-  ["f7", 35, 280, 38, 32],
-  ["f8", 40, 390, 22, 26],
-  ["f9", 45, 500, 24, 20],
-  ["f10", 55, 610, 20, 23],
-  ["f11", 710, 160, 36, 32],
-  ["f12", 725, 270, 24, 26],
-  ["f13", 730, 380, 22, 22],
-  ["f14", 720, 490, 38, 34],
-  ["f15", 710, 600, 24, 21],
-  ["f16", 240, 640, 22, 18],
-  ["f17", 380, 635, 38, 32],
-  ["f18", 520, 630, 22, 24],
 ];
 
-const portraitTiles = PORTRAIT_TILES.map(([cls, x, y, w, h]) => ({
-  cls,
-  x,
-  y,
-  w,
-  h,
-}));
+// Center x/y, side length, horizontal drift, lift, cycle (s). Larger tiles float more slowly.
+const particles = [
+  [182, 83, 15, -9, 17, 5.8],
+  [310, 62, 36, 6, 12, 8.2],
+  [432, 74, 21, -8, 19, 6.4],
+  [563, 54, 27, 10, 14, 7.3],
+  [654, 108, 12, -7, 22, 5.4],
+  [102, 155, 23, 9, 16, 6.7],
+  [52, 265, 32, -7, 13, 8.4],
+  [36, 399, 13, 6, 19, 5.6],
+  [49, 508, 20, -11, 15, 6.3],
+  [98, 612, 28, 8, 12, 7.6],
+  [722, 172, 34, 7, 14, 8.1],
+  [740, 279, 16, -10, 21, 5.9],
+  [753, 380, 24, 7, 17, 6.8],
+  [728, 492, 30, -8, 12, 7.8],
+  [689, 599, 14, 10, 20, 5.5],
+  [236, 665, 17, -9, 15, 6.1],
+  [394, 664, 33, 7, 11, 8.6],
+  [542, 650, 22, -8, 16, 7.1],
+];
 ---
 
 <section class="home-hero w-full h-screen overflow-hidden relative flex justify-center px-16 max-md:px-4" id="home">
     <div class="hero-shell flex justify-center lg:justify-between h-full items-center w-full max-w-7xl py-16 z-10 lg:gap-12 max-lg:flex-col max-md:gap-4 max-lg:gap-10 max-lg:py-8">
-        <div class="pixel-portrait-wrap max-lg:w-[78%] max-md:w-full" aria-hidden="true" style={`--rin-image: url(${rinGif.src})`}>
+        <div class="pixel-portrait-wrap max-lg:w-[78%] max-md:w-full" aria-hidden="true">
             <svg class="sq-scene" viewBox="0 0 800 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                 <defs>
                     <mask id="pixel-sq-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="700">
-                        <rect width="800" height="700" fill="black" />
-                        {portraitTiles.map((t) => (
-                            <rect class={`sq ${t.cls}`} x={t.x} y={t.y} width={t.w} height={t.h} fill="white" />
-                        ))}
+                        <use href="#portrait-tiles" fill="white" />
                     </mask>
                 </defs>
-                <g class="sq-outline">
-                    {portraitTiles.map((t) => (
-                        <rect class={`sq ${t.cls}`} x={t.x} y={t.y} width={t.w} height={t.h} fill="none" stroke="#c4a1ff" stroke-width="3" />
-                    ))}
+                <g class="sq-outline" fill="none" stroke="#c4a1ff" stroke-width="3">
+                    <g id="portrait-tiles">
+                        {PORTRAIT_TILES.map(([cls, x, y, w, h]) => (
+                            <rect class={`sq ${cls}`} x={x} y={y} width={w} height={h} />
+                        ))}
+                        {particles.map(([x, y, size, dx, lift, period], index) => (
+                            <rect class="sq particle" x={x - size / 2} y={y - size / 2} width={size} height={size}
+                                style={`--dx:${dx}px;--dy:-${lift}px;--period:${period}s;--phase:-${index * 1.73}s`} />
+                        ))}
+                    </g>
                 </g>
-                <image class="sq-image" href={rinGif.src} x="0" y="0" width="800" height="700" preserveAspectRatio="xMidYMid slice" mask="url(#pixel-sq-mask)" />
+                <image class="sq-image" href={portrait.src} x="0" y="0" width="800" height="700" preserveAspectRatio="xMidYMid slice" mask="url(#pixel-sq-mask)" />
             </svg>
         </div>
 
@@ -118,6 +115,15 @@ const portraitTiles = PORTRAIT_TILES.map(([cls, x, y, w, h]) => ({
     </div>
 </section>
 
+<script>
+    const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            entry.target.toggleAttribute("data-paused", !entry.isIntersecting);
+        }
+    }, { rootMargin: "64px 0px" });
+    document.querySelectorAll(".pixel-portrait-wrap, .pixel-name").forEach((element) => observer.observe(element));
+</script>
+
 <style>
     .home-hero {
         isolation: isolate;
@@ -138,6 +144,15 @@ const portraitTiles = PORTRAIT_TILES.map(([cls, x, y, w, h]) => ({
 
     .pixel-portrait-wrap {
         aspect-ratio: 1.42;
+    }
+
+    .pixel-portrait-wrap[data-paused] {
+        content-visibility: hidden;
+    }
+
+    .pixel-portrait-wrap[data-paused] .sq,
+    .pixel-name[data-paused] .title-char {
+        animation-play-state: paused;
     }
 
     /* Square-mask portrait: one responsive SVG owns the mask, outline, and image. */
@@ -195,24 +210,18 @@ const portraitTiles = PORTRAIT_TILES.map(([cls, x, y, w, h]) => ({
     .s32 { animation: dx2 5.2s ease-in-out infinite reverse; }
     .s33 { animation: dy2 5.8s ease-in-out infinite; }
 
-    .f1  { animation: dx1 4s ease-in-out infinite, dy2 4.5s ease-in-out infinite; }
-    .f2  { animation: dx2 3.8s ease-in-out infinite, dy1 4.2s ease-in-out infinite; }
-    .f3  { animation: dx3 4.5s ease-in-out infinite, dy3 4s ease-in-out infinite; }
-    .f4  { animation: dx1 4.2s ease-in-out infinite reverse, dy2 3.5s ease-in-out infinite; }
-    .f5  { animation: dx2 5s ease-in-out infinite, dy1 4.5s ease-in-out infinite reverse; }
-    .f6  { animation: dx3 3.5s ease-in-out infinite reverse, dy3 4s ease-in-out infinite; }
-    .f7  { animation: dx1 4.8s ease-in-out infinite, dy2 5s ease-in-out infinite reverse; }
-    .f8  { animation: dx2 4s ease-in-out infinite, dy1 3.8s ease-in-out infinite; }
-    .f9  { animation: dx3 5.5s ease-in-out infinite reverse, dy3 4.5s ease-in-out infinite; }
-    .f10 { animation: dx1 3.8s ease-in-out infinite, dy2 4.2s ease-in-out infinite reverse; }
-    .f11 { animation: dx2 5s ease-in-out infinite reverse, dy1 4.5s ease-in-out infinite; }
-    .f12 { animation: dx3 4s ease-in-out infinite, dy3 5s ease-in-out infinite reverse; }
-    .f13 { animation: dx1 4.5s ease-in-out infinite, dy2 5.5s ease-in-out infinite; }
-    .f14 { animation: dx2 4.2s ease-in-out infinite reverse, dy1 5s ease-in-out infinite reverse; }
-    .f15 { animation: dx3 4.8s ease-in-out infinite, dy3 4s ease-in-out infinite; }
-    .f16 { animation: dx1 4s ease-in-out infinite reverse, dy2 4.5s ease-in-out infinite reverse; }
-    .f17 { animation: dx2 4.5s ease-in-out infinite, dy1 4.2s ease-in-out infinite; }
-    .f18 { animation: dx3 4.2s ease-in-out infinite reverse, dy3 4.8s ease-in-out infinite; }
+    .particle {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: float-pixel var(--period) ease-in-out var(--phase) infinite;
+    }
+
+    @keyframes float-pixel {
+        0%, 100% { transform: translate(0, 0) scale(0.94); }
+        34% { transform: translate(var(--dx), calc(var(--dy) * 0.62)) scale(1.05); }
+        62% { transform: translate(calc(var(--dx) * -0.35), var(--dy)) scale(1); }
+        84% { transform: translate(calc(var(--dx) * -0.7), calc(var(--dy) * 0.32)) scale(0.91); }
+    }
 
     @keyframes dx1 { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.9%); } }
     @keyframes dx2 { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-1.5%); } }
@@ -236,9 +245,8 @@ const portraitTiles = PORTRAIT_TILES.map(([cls, x, y, w, h]) => ({
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .sq-outline rect,
+        .sq,
         .sq-image,
-        #pixel-sq-mask rect,
         .title-char {
             animation: none;
         }

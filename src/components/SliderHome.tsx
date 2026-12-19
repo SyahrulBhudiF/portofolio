@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const ROLES = [
   "Web Developer",
@@ -16,6 +16,7 @@ const HOLD_MS = 1600; // pause on a fully revealed word
 
 const SliderHome = () => {
   const [display, setDisplay] = useState<string>(ROLES[0]);
+  const label = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let roleIndex = 0;
@@ -24,7 +25,7 @@ const SliderHome = () => {
     let holding = true;
     let holdUntil = performance.now() + HOLD_MS;
 
-    const id = window.setInterval(() => {
+    const tick = () => {
       const now = performance.now();
 
       if (holding) {
@@ -57,13 +58,25 @@ const SliderHome = () => {
         holding = true;
         holdUntil = now + HOLD_MS;
       }
-    }, FRAME_MS);
+    };
 
-    return () => window.clearInterval(id);
+    let id: number;
+    const observer = new IntersectionObserver(([entry]) => {
+      window.clearInterval(id);
+      if (entry.isIntersecting) id = window.setInterval(tick, FRAME_MS);
+    });
+    if (label.current) observer.observe(label.current);
+    return () => {
+      observer.disconnect();
+      window.clearInterval(id);
+    };
   }, []);
 
   return (
-    <span className="text-white text-[inherit] text-carousel inline-flex items-center w-[14em] max-sm:w-auto whitespace-nowrap overflow-hidden font-mono tracking-tight">
+    <span
+      ref={label}
+      className="text-white text-[inherit] text-carousel inline-flex items-center w-[14em] max-sm:w-auto whitespace-nowrap overflow-hidden font-mono tracking-tight"
+    >
       {display}
     </span>
   );

@@ -6,6 +6,7 @@ import Magnetic from "@/components/ui/Magnetic";
 
 export interface GalleryImage {
   src: string;
+  srcSet?: string;
   alt: string;
   caption?: string;
 }
@@ -87,6 +88,9 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect, reduc
           <span className="pixel-photo block" style={THUMB_FRAME}>
             <img
               src={image.src}
+              srcSet={image.srcSet}
+              sizes={image.srcSet && "(max-width: 1024px) 50vw, 512px"}
+              decoding="async"
               alt={image.alt}
               loading="lazy"
               style={aspect ? { aspectRatio: aspect } : undefined}
@@ -134,6 +138,7 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect, reduc
               <span className="pixel-photo block min-h-0">
                 <img
                   src={active.src}
+                  decoding="async"
                   alt={active.alt}
                   className="block max-h-[70vh] w-auto max-w-full object-contain"
                 />

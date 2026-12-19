@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import ContributionList from "@/components/ContributionList";
+import ContributionList, { RepoSection } from "@/components/ContributionList";
 import { getGitHubStars } from "@/lib/github";
 
 const contributions = await getCollection("contributions");
@@ -72,7 +72,11 @@ const mergedCount = repos.reduce((total, repo) => total + repo.entries.length, 0
     {/* The column sizes to its children, so the card needs w-full or it shrinks
         to its content width and stops lining up with the other sections. */}
     <div class="w-full">
-      <ContributionList repos={repos} client:visible />
+      <ContributionList client:visible={{ rootMargin: "960px" }}>
+        {repos.map((repo, repoIndex) => (
+          <RepoSection repo={repo} repoIndex={repoIndex} client:visible={{ rootMargin: "600px" }} />
+        ))}
+      </ContributionList>
     </div>
 
     {/* The cards ship with framer's initial opacity:0; keep them readable without JS. */}

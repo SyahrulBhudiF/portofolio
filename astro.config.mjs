@@ -9,6 +9,7 @@ import { defineConfig } from "astro/config";
 // https://astro.build/config
 export default defineConfig({
   site: "https://www.ryuko.my.id",
+  prefetch: true,
   integrations: [react(), mdx()],
   vite: {
     // Production builds must not replace a running dev server's dependency cache.

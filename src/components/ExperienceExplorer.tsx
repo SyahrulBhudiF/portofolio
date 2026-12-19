@@ -3,7 +3,6 @@ import * as m from "framer-motion/m";
 import { LucideCalendar1, LucideMapPinned } from "lucide-react";
 import { type FC, type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { compactRange } from "@/lib/duration";
-import ExperienceCard from "./ExperienceCard";
 import InlineText from "./ui/InlineText";
 
 export interface ExperienceItem {
@@ -198,41 +197,6 @@ const ExperienceExplorer: FC<Props> = ({ groups }) => {
             </m.div>
           </AnimatePresence>
         </m.div>
-      </div>
-
-      {/* Mobile: the tab rail has nowhere to live, so fall back to the accordion. */}
-      <div className="lg:hidden">
-        {groups.map((group, groupIndex) => (
-          <div key={group.label} className="mb-8 last:mb-0">
-            <h3 className="text-retro text-3xl leading-none text-purple-200 mb-4">{group.label}</h3>
-            <div className="pixel-timeline relative flex flex-col gap-4 pl-8">
-              <span className="pixel-timeline-rail" aria-hidden="true" />
-              {group.items.map((groupItem, index) => (
-                <div
-                  key={`${group.label}-${groupItem.title}-${groupItem.duration}`}
-                  className="relative"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`pixel-timeline-node${index === 0 ? " pixel-timeline-node-current" : ""}`}
-                  />
-                  <ExperienceCard
-                    title={groupItem.title}
-                    subtitle={groupItem.subtitle}
-                    duration={groupItem.duration}
-                    location={groupItem.location}
-                    description={groupItem.description}
-                    tags={groupItem.tags}
-                    skills={groupItem.skills}
-                    // Only the newest role opens itself. Education opening
-                    // too added 520px of scroll for the least-read group.
-                    defaultOpen={groupIndex === 0 && index === 0}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
       </div>
     </LazyMotion>
   );

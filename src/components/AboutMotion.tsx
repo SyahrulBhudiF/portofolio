@@ -3,7 +3,7 @@ import * as m from "framer-motion/m";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { createFadeUpVariants } from "@/lib/animations";
+import { createFadeUpVariants, revealViewport } from "@/lib/animations";
 
 interface Props {
   children: ReactNode;
@@ -23,7 +23,7 @@ const AboutMotion = ({ children }: Props) => {
           variants={fadeUpVariants}
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, amount: isMobile ? 0.1 : 0.2 }}
+          viewport={{ once: true, margin: "64px 0px" }}
         >
           <h2 className="section-title self-start">About Me</h2>
           <p className="max-w-5xl text-lg leading-relaxed max-sm:text-base">
@@ -44,10 +44,7 @@ const AboutMotion = ({ children }: Props) => {
           variants={fadeUpVariants}
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, amount: isMobile ? 0.1 : 0.2 }}
-          transition={{
-            delay: isMobile ? 0.1 : 0.2,
-          }}
+          viewport={revealViewport}
         >
           <h2 className="section-title">Tech Stack</h2>
           <div className="w-full flex flex-col gap-6">{children}</div>

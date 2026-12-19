@@ -1,12 +1,13 @@
 import { AnimatePresence, domMax, LazyMotion, useReducedMotion } from "framer-motion";
 import * as m from "framer-motion/m";
 import { ChevronDown, ChevronsDown, ExternalLink } from "lucide-react";
-import { type FC, memo, useCallback, useState } from "react";
+import { memo, type ReactNode, useCallback, useState } from "react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.tsx";
+import { revealViewport } from "@/lib/animations";
 import PixelCommitIcon from "./icons/PixelCommitIcon";
 import PixelIssueIcon from "./icons/PixelIssueIcon";
 import PixelPullRequestIcon from "./icons/PixelPullRequestIcon";
@@ -43,10 +44,6 @@ export interface ContributionRepo {
   repository: string;
   stars: number;
   entries: ContributionEntry[];
-}
-
-interface Props {
-  repos: ContributionRepo[];
 }
 
 interface RowProps {
@@ -163,10 +160,10 @@ Row.displayName = "ContributionRow";
 interface RepoSectionProps {
   repo: ContributionRepo;
   repoIndex: number;
-  reduceMotion: ReturnType<typeof useReducedMotion>;
 }
 
-const RepoSection = memo(({ repo, repoIndex, reduceMotion }: RepoSectionProps) => {
+export function RepoSection({ repo, repoIndex }: RepoSectionProps) {
+  const reduceMotion = useReducedMotion();
   // An accordion is scoped to its repository, so expanding one row does not
   // rerender every other repository's contribution list.
   const [openEntry, setOpenEntry] = useState<string | null>(null);
@@ -179,116 +176,116 @@ const RepoSection = memo(({ repo, repoIndex, reduceMotion }: RepoSectionProps) =
   );
 
   return (
-    <m.section
-      className={repoIndex > 0 ? "mt-5 border-t-2 border-accent-muted pt-5" : ""}
-      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ delay: repoIndex * 0.07, duration: 0.3, ease: "easeOut" }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-        {/* Star count sits next to the repo name, same as the project cards, so
+    <LazyMotion features={domMax} strict>
+      <m.section
+        className={repoIndex > 0 ? "mt-5 border-t-2 border-accent-muted pt-5" : ""}
+        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={revealViewport}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+          {/* Star count sits next to the repo name, same as the project cards, so
             the repo reads as one unit instead of splitting its weight across
             both ends of the row. */}
-        <div className="flex min-w-0 items-baseline gap-2">
-          <a
-            href={repo.repository}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-w-0 items-center gap-2 text-lg text-white outline-none hover:text-purple-100 focus-visible:text-purple-100"
-          >
-            <span className="truncate">{repo.title}</span>
-            <ExternalLink size={13} aria-hidden="true" className="shrink-0 text-purple-200" />
-          </a>
-          <span
-            role="img"
-            className="flex shrink-0 items-center gap-1 font-mono text-xs text-purple-200/90"
-            aria-label={`${repo.stars} GitHub stars`}
-          >
-            <PixelStarIcon width={12} height={12} />
-            {repo.stars.toLocaleString()}
+          <div className="flex min-w-0 items-baseline gap-2">
+            <a
+              href={repo.repository}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-w-0 items-center gap-2 text-lg text-white outline-none hover:text-purple-100 focus-visible:text-purple-100"
+            >
+              <span className="truncate">{repo.title}</span>
+              <ExternalLink size={13} aria-hidden="true" className="shrink-0 text-purple-200" />
+            </a>
+            <span
+              role="img"
+              className="flex shrink-0 items-center gap-1 font-mono text-xs text-purple-200/90"
+              aria-label={`${repo.stars} GitHub stars`}
+            >
+              <PixelStarIcon width={12} height={12} />
+              {repo.stars.toLocaleString()}
+            </span>
+          </div>
+
+          <span className="shrink-0 font-mono text-xs text-white/60">
+            {repo.entries.length} merged
           </span>
         </div>
 
-        <span className="shrink-0 font-mono text-xs text-white/60">
-          {repo.entries.length} merged
-        </span>
-      </div>
+        <ul className="mt-1 flex flex-col">
+          {initialEntries.map((entry) => {
+            const key = `${repo.repository}-${entry.dateISO}-${entry.title}`;
 
-      <ul className="mt-1 flex flex-col">
-        {initialEntries.map((entry) => {
-          const key = `${repo.repository}-${entry.dateISO}-${entry.title}`;
-
-          return (
-            <Row
-              key={key}
-              entry={entry}
-              entryKey={key}
-              panelId={`contribution-${repoIndex}-${entry.dateISO}`}
-              isOpen={openEntry === key}
-              onToggle={toggleEntry}
-            />
-          );
-        })}
-      </ul>
-      {remainingEntries.length > 0 && (
-        <Collapsible open={showAllEntries} onOpenChange={setShowAllEntries}>
-          <CollapsibleTrigger asChild>
-            <button
-              type="button"
-              className="mt-1 flex cursor-pointer items-center gap-1.5 font-mono text-xs text-purple-200/80 outline-none transition-colors hover:text-white focus-visible:text-white"
-            >
-              <m.span
-                animate={{ rotate: showAllEntries ? 180 : 0 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="flex"
+            return (
+              <Row
+                key={key}
+                entry={entry}
+                entryKey={key}
+                panelId={`contribution-${repoIndex}-${entry.dateISO}`}
+                isOpen={openEntry === key}
+                onToggle={toggleEntry}
+              />
+            );
+          })}
+        </ul>
+        {remainingEntries.length > 0 && (
+          <Collapsible open={showAllEntries} onOpenChange={setShowAllEntries}>
+            <CollapsibleTrigger asChild>
+              <button
+                type="button"
+                className="mt-1 flex cursor-pointer items-center gap-1.5 font-mono text-xs text-purple-200/80 outline-none transition-colors hover:text-white focus-visible:text-white"
               >
-                <ChevronsDown size={14} aria-hidden="true" />
-              </m.span>
-              {showAllEntries
-                ? "Show fewer contributions"
-                : `Show all ${repo.entries.length} contributions`}
-            </button>
-          </CollapsibleTrigger>
-          <AnimatePresence initial={false}>
-            {showAllEntries && (
-              <CollapsibleContent asChild forceMount>
-                <m.div
-                  className="overflow-hidden"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.24, ease: "easeOut" }}
+                <m.span
+                  animate={{ rotate: showAllEntries ? 180 : 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="flex"
                 >
-                  <ul className="flex flex-col">
-                    {remainingEntries.map((entry) => {
-                      const key = `${repo.repository}-${entry.dateISO}-${entry.title}`;
+                  <ChevronsDown size={14} aria-hidden="true" />
+                </m.span>
+                {showAllEntries
+                  ? "Show fewer contributions"
+                  : `Show all ${repo.entries.length} contributions`}
+              </button>
+            </CollapsibleTrigger>
+            <AnimatePresence initial={false}>
+              {showAllEntries && (
+                <CollapsibleContent asChild forceMount>
+                  <m.div
+                    className="overflow-hidden"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.24, ease: "easeOut" }}
+                  >
+                    <ul className="flex flex-col">
+                      {remainingEntries.map((entry) => {
+                        const key = `${repo.repository}-${entry.dateISO}-${entry.title}`;
 
-                      return (
-                        <Row
-                          key={key}
-                          entry={entry}
-                          entryKey={key}
-                          panelId={`contribution-${repoIndex}-${entry.dateISO}`}
-                          isOpen={openEntry === key}
-                          onToggle={toggleEntry}
-                        />
-                      );
-                    })}
-                  </ul>
-                </m.div>
-              </CollapsibleContent>
-            )}
-          </AnimatePresence>
-        </Collapsible>
-      )}
-    </m.section>
+                        return (
+                          <Row
+                            key={key}
+                            entry={entry}
+                            entryKey={key}
+                            panelId={`contribution-${repoIndex}-${entry.dateISO}`}
+                            isOpen={openEntry === key}
+                            onToggle={toggleEntry}
+                          />
+                        );
+                      })}
+                    </ul>
+                  </m.div>
+                </CollapsibleContent>
+              )}
+            </AnimatePresence>
+          </Collapsible>
+        )}
+      </m.section>
+    </LazyMotion>
   );
-});
+}
 
-RepoSection.displayName = "ContributionRepoSection";
-
-const ContributionList: FC<Props> = ({ repos }) => {
+const ContributionList = ({ children }: { children: ReactNode }) => {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -297,17 +294,10 @@ const ContributionList: FC<Props> = ({ repos }) => {
         className="pixel-card"
         initial={reduceMotion ? false : { opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
+        viewport={revealViewport}
         transition={{ duration: 0.35, ease: "easeOut" }}
       >
-        {repos.map((repo, repoIndex) => (
-          <RepoSection
-            key={repo.repository}
-            repo={repo}
-            repoIndex={repoIndex}
-            reduceMotion={reduceMotion}
-          />
-        ))}
+        {children}
       </m.article>
     </LazyMotion>
   );

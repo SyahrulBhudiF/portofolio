@@ -5,7 +5,7 @@ import Collaborate from "../components/content/Collaborate.astro";
 import Experience from "../components/content/Experience.astro";
 import Home from "../components/content/Home.astro";
 import OpenSource from "../components/content/OpenSource.astro";
-import SplashScreen from "../components/SplashScreen";
+import SplashScreen from "../components/SplashScreen.astro";
 import Layout from "../layouts/Layout.astro";
 ---
 
@@ -13,7 +13,7 @@ import Layout from "../layouts/Layout.astro";
     element here pushes <html> past the parser's implicit <body>, the stylesheet
     links land in the body, and the page paints unstyled first. */}
 <Layout>
-    <SplashScreen client:load/>
+    <SplashScreen/>
     <Home/>
     <About/>
     <Experience/>

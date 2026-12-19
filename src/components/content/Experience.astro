@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import ExperienceCard from "../ExperienceCard";
 import ExperienceExplorer from "../ExperienceExplorer";
 
 const workExperiences = (await getCollection("experiences")).sort(
@@ -8,6 +9,32 @@ const workExperiences = (await getCollection("experiences")).sort(
 const educationExperiences = (await getCollection("education")).sort(
   (a, b) => a.data.order - b.data.order,
 );
+const groups = [
+  {
+    label: "Work Experience",
+    items: workExperiences.map(({ data }) => ({
+      title: data.company,
+      subtitle: data.position,
+      duration: data.duration,
+      location: data.location,
+      description: data.description,
+      tags: data.tags,
+      skills: data.technologies,
+    })),
+  },
+  {
+    label: "Education",
+    items: educationExperiences.map(({ data }) => ({
+      title: data.institution,
+      subtitle: data.degree,
+      duration: data.duration,
+      location: data.location,
+      description: data.description,
+      tags: data.tags,
+      skills: data.achievements,
+    })),
+  },
+];
 ---
 
 <section
@@ -20,35 +47,23 @@ const educationExperiences = (await getCollection("education")).sort(
         Experience
     </h2>
     <div class="w-full z-20">
-        <ExperienceExplorer
-            groups={[
-                {
-                    label: "Work Experience",
-                    items: workExperiences.map((e) => ({
-                        title: e.data.company,
-                        subtitle: e.data.position,
-                        duration: e.data.duration,
-                        location: e.data.location,
-                        description: e.data.description,
-                        tags: e.data.tags,
-                        skills: e.data.technologies,
-                    })),
-                },
-                {
-                    label: "Education",
-                    items: educationExperiences.map((e) => ({
-                        title: e.data.institution,
-                        subtitle: e.data.degree,
-                        duration: e.data.duration,
-                        location: e.data.location,
-                        description: e.data.description,
-                        tags: e.data.tags,
-                        skills: e.data.achievements,
-                    })),
-                },
-            ]}
-            client:idle
-        />
+        <ExperienceExplorer groups={groups} client:visible={{ rootMargin: "600px" }} />
+        <div class="lg:hidden">
+          {groups.map((group, groupIndex) => (
+            <div class="mb-8 last:mb-0">
+              <h3 class="text-retro text-3xl leading-none text-purple-200 mb-4">{group.label}</h3>
+              <div class="pixel-timeline relative flex flex-col gap-4 pl-8">
+                <span class="pixel-timeline-rail" aria-hidden="true" />
+                {group.items.map((item, index) => (
+                  <div class="relative">
+                    <span aria-hidden="true" class:list={["pixel-timeline-node", { "pixel-timeline-node-current": index === 0 }]} />
+                    <ExperienceCard {...item} defaultOpen={groupIndex === 0 && index === 0} client:visible={{ rootMargin: "600px" }} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
     </div>
     </div>
   </div>

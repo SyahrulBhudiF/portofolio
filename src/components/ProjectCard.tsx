@@ -2,10 +2,10 @@ import { useInView } from "framer-motion";
 import * as m from "framer-motion/m";
 import { ExternalLink } from "lucide-react";
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { createCardVariants } from "@/lib/animations";
-import type { ProjectMeta } from "@/model/projects";
+import { createCardVariants, revealViewport } from "@/lib/animations";
+import type { ProjectSummary } from "@/model/projects";
 import GitHubStars from "./GitHubStars";
 
 /** Every card shows at most this many badges; the rest collapse into a count. */
@@ -30,39 +30,15 @@ const DemoLink: React.FC<{ url: string }> = ({ url }) => (
   </a>
 );
 
-interface ProjectCardProps {
-  project: ProjectMeta;
-  href?: string;
-  slug: string;
-  stars: number;
-}
-
-const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars }) => {
+const ProjectCard = ({ project }: { project: ProjectSummary }) => {
   const ref = useRef(null);
   const isMobile = useIsMobile();
-  // `hasImage: false` is authoritative, so a project that declares it has no
-  // cover skips the probe instead of firing a request that 404s.
-  const [imageExists, setImageExists] = useState<boolean | null>(project.hasImage ? null : false);
+  const { cover, slug, stars } = project;
+  const [failed, setFailed] = useState(false);
 
-  const inView = useInView(ref, {
-    amount: isMobile ? 0.15 : 0.2,
-    once: true,
-    margin: isMobile ? "0px 0px -30px 0px" : "0px 0px -60px 0px",
-  });
+  const inView = useInView(ref, revealViewport);
 
   const cardVariants = useMemo(() => createCardVariants(isMobile), [isMobile]);
-
-  useEffect(() => {
-    if (!href || !project.hasImage) {
-      setImageExists(false);
-      return;
-    }
-
-    const img = new Image();
-    img.onload = () => setImageExists(true);
-    img.onerror = () => setImageExists(false);
-    img.src = href;
-  }, [href, project.hasImage]);
 
   const shown = project.stack.slice(0, VISIBLE_STACK);
   const hidden = project.stack.slice(VISIBLE_STACK);
@@ -76,12 +52,13 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars })
       animate={inView ? "visible" : "hidden"}
       className="pixel-accent-card flex h-full flex-col p-5 text-white max-sm:p-4"
     >
-      {/* The frame is always present, so the card never reflows between the
-          probe resolving and the cover painting. */}
       <div className="pixel-photo">
-        {imageExists ? (
+        {cover && !failed ? (
           <img
-            src={href}
+            {...cover}
+            sizes={cover.srcSet && "auto, (max-width: 639px) calc(100vw - 4rem), min(50vw, 564px)"}
+            decoding="async"
+            onError={() => setFailed(true)}
             alt={`${project.title} project screenshot`}
             className="aspect-[16/9] object-cover object-top"
             loading="lazy"
@@ -90,18 +67,15 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars })
           // Faint pixel grid so a coverless card still reads as a slot rather
           // than a hole; the frame keeps the row's rhythm either way.
           <div className="flex aspect-[16/9] items-center justify-center gap-6 bg-surface-inset bg-[linear-gradient(color-mix(in_srgb,var(--accent)_10%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--accent)_10%,transparent)_1px,transparent_1px)] bg-size-[14px_14px]">
-            {imageExists === false &&
-              project.stack
-                .slice(0, 3)
-                .map((stack) => (
-                  <img
-                    key={stack.name}
-                    src={`/assets/icon/${stack.name.toLowerCase().replace(/\s+/g, "")}.svg`}
-                    alt=""
-                    className="h-10 w-10 brightness-150 max-sm:h-8 max-sm:w-8"
-                    loading="lazy"
-                  />
-                ))}
+            {project.stack.slice(0, 3).map((stack) => (
+              <img
+                key={stack}
+                src={`/assets/icon/${stack.toLowerCase().replace(/\s+/g, "")}.svg`}
+                alt=""
+                className="h-10 w-10 brightness-150 max-sm:h-8 max-sm:w-8"
+                loading="lazy"
+              />
+            ))}
           </div>
         )}
       </div>
@@ -111,7 +85,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars })
       <div className="mt-3 flex items-baseline gap-2">
         <h3 className="text-retro-card text-2xl leading-tight">
           <a
-            href={`/projects/${slug}`}
+            href={`/projects/${slug}/`}
+            data-astro-prefetch="hover"
             className="outline-none after:absolute after:inset-0 after:z-1 after:content-[''] hover:text-purple-100 focus-visible:text-purple-100"
           >
             {project.title}
@@ -137,10 +112,10 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars })
           the whole card keeps opening the detail page. */}
       <ul className="mt-4 flex flex-wrap items-center gap-3.5">
         {shown.map((stack) => (
-          <li key={stack.name}>
+          <li key={stack}>
             <img
-              src={`/assets/icon/${stack.name.toLowerCase().replace(/\s+/g, "")}.svg`}
-              alt={stack.name}
+              src={`/assets/icon/${stack.toLowerCase().replace(/\s+/g, "")}.svg`}
+              alt={stack}
               className="h-6 w-6 brightness-150"
               loading="lazy"
             />
@@ -180,7 +155,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, href, slug, stars })
 
         <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-accent-muted pt-3">
           <a
-            href={`/projects/${slug}`}
+            href={`/projects/${slug}/`}
+            data-astro-prefetch="hover"
             className="pixel-tag relative z-[2] flex w-fit items-center gap-2 px-3.5 py-1.5 text-xs text-white outline-none transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
           >
             View project &rsaquo;

@@ -3,6 +3,9 @@
  * Centralized animation configurations for consistency across components
  */
 
+// Start before the leading edge enters the screen, regardless of section height.
+export const revealViewport = { once: true, margin: "160px 0px" } as const;
+
 /**
  * Fade up animation variant
  * Used for elements that fade in while moving up
