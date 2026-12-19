@@ -62,6 +62,16 @@ const particles = [
   [394, 664, 33, 7, 11, 8.6],
   [542, 650, 22, -8, 16, 7.1],
 ];
+
+// Each particle is placed via a translated <g> and centered at (0, 0) so
+// scale() pivots around its center using SVG's default (0, 0) origin —
+// Firefox ignores transform-box: fill-box inside <mask>.
+const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => ({
+  groupTransform: `translate(${x} ${y})`,
+  offset: -size / 2,
+  size,
+  style: `--dx:${dx}px;--dy:-${lift}px;--period:${period}s;--phase:-${index * 1.73}s`,
+}));
 ---
 
 <section class="home-hero w-full h-screen overflow-hidden relative flex justify-center px-16 max-md:px-4" id="home">
@@ -69,20 +79,26 @@ const particles = [
         <div class="pixel-portrait-wrap max-lg:w-[78%] max-md:w-full" aria-hidden="true">
             <svg class="sq-scene" viewBox="0 0 800 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                 <defs>
-                    <mask id="pixel-sq-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="700">
-                        <use href="#portrait-tiles" fill="white" />
+                    <mask id="pixel-sq-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="700" fill="white">
+                        {PORTRAIT_TILES.map(([cls, x, y, width, height]) => (
+                            <rect class={`sq ${cls}`} x={x} y={y} width={width} height={height} />
+                        ))}
+                        {particleTiles.map((p) => (
+                            <g transform={p.groupTransform}>
+                                <rect class="sq particle" x={p.offset} y={p.offset} width={p.size} height={p.size} style={p.style} />
+                            </g>
+                        ))}
                     </mask>
                 </defs>
                 <g class="sq-outline" fill="none" stroke="#c4a1ff" stroke-width="3">
-                    <g id="portrait-tiles">
-                        {PORTRAIT_TILES.map(([cls, x, y, w, h]) => (
-                            <rect class={`sq ${cls}`} x={x} y={y} width={w} height={h} />
-                        ))}
-                        {particles.map(([x, y, size, dx, lift, period], index) => (
-                            <rect class="sq particle" x={x - size / 2} y={y - size / 2} width={size} height={size}
-                                style={`--dx:${dx}px;--dy:-${lift}px;--period:${period}s;--phase:-${index * 1.73}s`} />
-                        ))}
-                    </g>
+                    {PORTRAIT_TILES.map(([cls, x, y, width, height]) => (
+                        <rect class={`sq ${cls}`} x={x} y={y} width={width} height={height} />
+                    ))}
+                    {particleTiles.map((p) => (
+                        <g transform={p.groupTransform}>
+                            <rect class="sq particle" x={p.offset} y={p.offset} width={p.size} height={p.size} style={p.style} />
+                        </g>
+                    ))}
                 </g>
                 <image class="sq-image" href={portrait.src} x="0" y="0" width="800" height="700" preserveAspectRatio="xMidYMid slice" mask="url(#pixel-sq-mask)" />
             </svg>
@@ -150,6 +166,11 @@ const particles = [
         content-visibility: hidden;
     }
 
+    /* Wait for both sets of rects when HTML arrives in separate chunks. */
+    .sq-scene:not(:has(> .sq-image)) .sq {
+        animation-name: none;
+    }
+
     .pixel-portrait-wrap[data-paused] .sq,
     .pixel-name[data-paused] .title-char {
         animation-play-state: paused;
@@ -211,8 +232,7 @@ const particles = [
     .s33 { animation: dy2 5.8s ease-in-out infinite; }
 
     .particle {
-        transform-box: fill-box;
-        transform-origin: center;
+        transform-origin: 0 0;
         animation: float-pixel var(--period) ease-in-out var(--phase) infinite;
     }
 
