@@ -1,0 +1,21 @@
+---
+interface Props {
+  text: "latest" | "zoom in";
+}
+const { text } = Astro.props;
+---
+<svg viewBox="0 0 112 38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 14Q14 10 5 33M4 24l1 10 9-5"/>
+    <g transform="rotate(-5 71 17)">
+        {text === "latest" ? (
+            <path d="M36 22C44 15 49 2 45 4S33 30 44 22L49 17M56 16C51 11 43 27 50 24L57 15Q52 30 62 19M68 5Q55 34 69 21M60 13L73 11M70 21C83 17 76 10 71 18S73 29 82 20M90 14C86 12 78 17 85 20S82 27 80 24M99 6Q87 32 100 20M92 13L103 11M109 5L105 18M104 23L104 24"/>
+        ) : (
+            <path d="M36 16L45 14L35 25L46 23M53 15C47 13 43 28 50 25S56 12 52 15Q52 20 60 16M65 15C60 12 55 27 62 25S68 12 64 15Q64 19 71 16M72 14L69 24Q80 6 76 23Q87 6 83 21Q82 26 89 21M93 15Q87 31 98 20M95 9L95 10M100 14L97 24Q109 6 106 20Q105 26 111 21"/>
+        )}
+    </g>
+</svg>
+<style>
+    svg { width: 95px; color: #7846a0; pointer-events: none; margin-bottom: -6px; }
+    @media (max-width: 480px) { svg { width: 74px; } }
+    @media (max-width: 380px) { svg { display: none; } }
+</style>

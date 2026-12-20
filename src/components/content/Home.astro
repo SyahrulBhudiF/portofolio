@@ -4,6 +4,14 @@ import portrait from "@/assets/rin.webp";
 import { GithubIcon, LinkedinIcon } from "../BrandIcons";
 import PixelParallaxScene from "../PixelParallaxScene.astro";
 
+const STICKY_NOTES = [
+  { text: "oh, you found me" },
+  { text: "あ、どうも", lang: "ja" },
+  { text: "sek, mikir" },
+  { text: "pengen rawon" },
+  { text: "besok aja deh" },
+];
+
 // Square-mask tiles: [class, x, y, w, h] in 800x700 artboard units.
 const PORTRAIT_TILES: [string, number, number, number, number][] = [
   ["s1", 220, 110, 112, 74],
@@ -77,7 +85,6 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
 <aside>
     <div class="scene">
         <PixelParallaxScene />
-        <div class="skyline"><span>ryuko.my.id</span><time></time></div>
         <div class="pixel-portrait-wrap" aria-hidden="true">
             <svg class="sq-scene" viewBox="0 0 800 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                 <defs>
@@ -105,16 +112,20 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
                 <image class="sq-image" href={portrait.src} x="0" y="0" width="800" height="700" preserveAspectRatio="xMidYMid slice" mask="url(#pixel-sq-mask)" />
             </svg>
         </div>
-        <div class="note" aria-hidden="true">
-            <svg viewBox="0 0 20 20"><path fill="#ffdb92" stroke="#26152e" d="M1 1L18 9L10 11L8 19Z"/></svg>
-            hey, it's me!
-        </div>
+        <button type="button" class="note" aria-label="Switch sticky note">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#ffdb92" stroke="#26152e" d="M1 1L18 9L10 11L8 19Z"/></svg>
+            <span class="note-card">
+                {STICKY_NOTES.map(({ text, lang }, i) => (
+                    <span class="note-line" lang={lang} data-active={i === 0 ? "" : undefined} aria-hidden={i !== 0 ? "true" : undefined}>{text}</span>
+                ))}
+            </span>
+        </button>
     </div>
     <div class="bio" id="about">
         <h1 class="pixel-name" aria-label="Syahrul">{Array.from("Syahrul", (letter, i) => <span class={`title-char title-c${i + 2}`}>{letter}</span>)}</h1>
         <div class="surname">Bhudi Ferdiansyah</div>
-        <p>I'm a <strong>software engineer</strong> based in Indonesia with <strong>2+ years</strong> of experience building for the web.</p>
-        <p>I love going down rabbit holes. One minute I'm fixing a bug, the next I'm three dependencies deep, reading someone else's source code.</p>
+        <p>I'm a <strong>software engineer</strong> with <strong>2+ years</strong> of experience building across web, backend, desktop, and whatever else pulls me in.</p>
+        <p>I love going down <a href="#blog">rabbit holes</a>. One minute I'm fixing a bug, the next I'm three dependencies deep, reading someone else's source code.</p>
         <div class="links">
             <a href="https://github.com/SyahrulBhudiF"><GithubIcon size={16}/>GitHub</a>
             <a href="https://www.linkedin.com/in/syahrulbhudif/"><LinkedinIcon size={16}/>LinkedIn</a>
@@ -124,22 +135,107 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
     </div>
 </aside>
 <script>
-    const clock = document.querySelector(".skyline time")!;
-    const formatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
-    function tick() {
-        clock.textContent = `${formatter.format(new Date())} WIB`;
-        setTimeout(tick, 60000 - Date.now() % 60000);
-    }
-    tick();
     const observer = new IntersectionObserver((entries) => {
         for (const entry of entries) {
             entry.target.toggleAttribute("data-paused", !entry.isIntersecting);
         }
     }, { rootMargin: "64px 0px" });
-    document.querySelectorAll(".pixel-portrait-wrap, .pixel-name").forEach((element) => observer.observe(element));
+    document.querySelectorAll(".pixel-portrait-wrap, .pixel-name, .note").forEach((element) => observer.observe(element));
+
+    const note = document.querySelector<HTMLButtonElement>(".note");
+    const card = note?.querySelector<HTMLElement>(".note-card");
+    const lines = Array.from(note?.querySelectorAll<HTMLElement>(".note-line") ?? []);
+    if (note && card && lines.length > 1) {
+        const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+        let index = 0;
+        let activeAnims: Animation[] = [];
+        let leaving: HTMLElement | null = null;
+        let timer = 0;
+
+        function settle() {
+            for (const anim of activeAnims) anim.cancel();
+            activeAnims = [];
+            if (leaving) {
+                leaving.removeAttribute("data-leaving");
+                leaving = null;
+            }
+        }
+
+        function flip() {
+            settle();
+            const prevEl = lines[index];
+            const next = (index + 1) % lines.length;
+            const nextEl = lines[next];
+            prevEl.removeAttribute("data-active");
+            prevEl.setAttribute("aria-hidden", "true");
+            nextEl.setAttribute("data-active", "");
+            nextEl.removeAttribute("aria-hidden");
+            index = next;
+            if (reducedMotion.matches) return;
+
+            leaving = prevEl;
+            prevEl.setAttribute("data-leaving", "");
+            const duration = 560;
+            const cardAnim = card.animate(
+                [
+                    { transform: "translateY(0px) scaleY(1)", easing: "cubic-bezier(0.37, 0, 0.68, 0.5)" },
+                    { transform: "translateY(-2px) scaleY(0.02)", offset: 0.5, easing: "cubic-bezier(0.32, 0.5, 0.63, 1)" },
+                    { transform: "translateY(0px) scaleY(1)" },
+                ],
+                { duration },
+            );
+            const outAnim = prevEl.animate(
+                [
+                    { opacity: 1, easing: "steps(1, end)" },
+                    { opacity: 0, offset: 0.5 },
+                    { opacity: 0 },
+                ],
+                { duration },
+            );
+            const inAnim = nextEl.animate(
+                [
+                    { opacity: 0, easing: "steps(1, end)" },
+                    { opacity: 1, offset: 0.5 },
+                    { opacity: 1 },
+                ],
+                { duration },
+            );
+            activeAnims = [cardAnim, outAnim, inAnim];
+            cardAnim.onfinish = () => {
+                prevEl.removeAttribute("data-leaving");
+                if (leaving === prevEl) leaving = null;
+                activeAnims = [];
+            };
+        }
+
+        function schedule(delay = 4400) {
+            clearTimeout(timer);
+            if (reducedMotion.matches || document.hidden) return;
+            timer = window.setTimeout(() => {
+                if (!note.hasAttribute("data-paused") && !document.hidden) flip();
+                schedule();
+            }, delay);
+        }
+
+        note.addEventListener("click", () => {
+            flip();
+            schedule();
+        });
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) clearTimeout(timer);
+            else schedule();
+        });
+        reducedMotion.addEventListener("change", () => {
+            if (reducedMotion.matches) clearTimeout(timer);
+            else schedule();
+        });
+        schedule(4200);
+    }
 </script>
 
 <style>
+    .bio p a { text-decoration: underline dashed #ad89cc; text-underline-offset: 4px; }
+    .bio p a:hover { color: #ffe19b; }
     .pixel-portrait-wrap[data-paused] {
         content-visibility: hidden;
     }

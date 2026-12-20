@@ -1,22 +1,17 @@
 ---
 import { getCollection } from "astro:content";
-import GitHubStars from "@/components/GitHubStars";
+import Rabbit from "@/assets/rabbit.svg";
+import Contributions from "@/components/content/Contributions.astro";
 import { getGitHubStars } from "@/lib/github";
 import { projectImage } from "@/lib/projectImages";
+import Book from "../components/Book.astro";
 import Experience from "../components/content/Experience.astro";
 import Home from "../components/content/Home.astro";
-import SplashScreen from "../components/SplashScreen.astro";
-import InlineText from "../components/ui/InlineText";
+import RabbitHoles from "../components/content/RabbitHoles.astro";
+import MarginNote from "../components/MarginNote.astro";
+import Tools from "../components/Tools.astro";
 import Layout from "../layouts/Layout.astro";
-import "../styles/field-notes.css";
 
-const tabs = {
-  index: "Index",
-  projects: "Projects",
-  experience: "Work",
-  "open-source": "OSS",
-  stack: "Stack",
-};
 const projects = (await getCollection("projects")).sort(
   (a, b) => b.data.date.getTime() - a.data.date.getTime(),
 );
@@ -54,19 +49,19 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
     element here pushes <html> past the parser's implicit <body>, the stylesheet
     links land in the body, and the page paints unstyled first. */}
 <Layout>
-    <SplashScreen/>
     <main id="home">
         <Home/>
-        <div class="book">
-            <nav class="nav" aria-label="Portfolio">
-                {Object.entries(tabs).map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
-            </nav>
+        <Book>
             <section id="index">
-                <div class="heading"><h2>Made by me</h2><a href="#projects">All {projects.length} projects ↗</a></div>
+                <div class="heading">
+                    <h2>Made by me</h2>
+                    {featured[0].project.id === projects[0].id && <MarginNote text="latest"/>}
+                    <a href="#projects">All {projects.length} projects ↗</a>
+                </div>
                 <div class="covers">
                     {featured.map(({project: {id, data}, image, label}) => (
-                        <a class="project" href={`/projects/${data.slug ?? id}/`}>
-                            <div class="cover"><img alt="" src={image.src} srcset={image.srcSet} sizes={image.srcSet && "(max-width: 800px) 26vw, min(15vw, 240px)"}/></div>
+                        <a class="project" href={`/projects/${data.slug ?? id}/`} data-astro-prefetch="hover">
+                            <div class="cover" style={`--photo: photo-${id}`}><img alt="" src={image.src} srcset={image.srcSet} sizes={image.srcSet && "(max-width: 800px) 26vw, min(15vw, 240px)"}/></div>
                             <b>{data.title} ↗</b><small>{label}</small>
                         </a>
                     ))}
@@ -76,22 +71,38 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
                 <div class="heading"><h2>Recent patches</h2><a href="#open-source">{patches.length} entries ↗</a></div>
                 {patches.slice(0,3).map(p => (
                     <a class="feed" href={p.pullRequest ?? p.commit ?? p.issues[0]}>
-                        <small>{shortDate.format(p.date)}</small><b>{p.repo}</b><span>{p.title}</span>↗
+                        <small>{shortDate.format(p.date)}</small><b>{p.repo}</b><span>{p.title}</span>
                     </a>
                 ))}
             </section>
             <section id="projects">
-                <div class="heading"><h2>Projects</h2></div>
-                {projects.map(({id, data}, i) => (
-                    <details>
-                        <summary><span><em>{String(i+1).padStart(2,"0")}</em>{data.title}<small>{[data.type,data.role].filter(Boolean).join(" · ")}</small></span><small>{data.date.getUTCFullYear()}</small></summary>
-                        <article>
-                            <InlineText text={data.description}/>
-                            <p>{data.stack.map(s => s.name).join(" / ")}</p>
-                            <a href={`/projects/${data.slug ?? id}/`}>View project ↗</a>
-                        </article>
-                    </details>
-                ))}
+                <div class="heading"><h2>Projects</h2><Rabbit width="48"/></div>
+                <div class="shelf">
+                    {projects.map(({id, data}, i) => {
+                        const file = id === "dearly" ? "canvas-toolbar.webp" : "cover.webp";
+                        const image = data.hasImage && (featured.find(item => item.project.id === id)?.image ?? projectImage(`/assets/projects/${id}/${file}`));
+                        return (
+                            <a class="project" href={`/projects/${data.slug ?? id}/`} data-astro-prefetch="hover">
+                                <div class="cover" style={image ? `--photo: photo-${id}` : undefined}>
+                                    <div class="bar">
+                                        <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges">
+                                            <path fill="currentColor" d="M0 1h7v2h9v10H0z"/>
+                                            <path fill="#ffda82" d="M1 2h5v2h9v8H1z"/>
+                                            <path fill="#fff2c4" d="M1 5h14v2H1z"/>
+                                        </svg>
+                                        {String(i+1).padStart(2,"0")} / {data.date.getUTCFullYear()}
+                                        <span aria-hidden="true">↗</span>
+                                    </div>
+                                    {image ? <img alt="" src={image.src} srcset={image.srcSet} sizes={image.srcSet && "(max-width: 800px) 43vw, min(24vw, 400px)"} loading="lazy" decoding="async"/> : (
+                                        <div class="terminal" aria-hidden="true"><code>$ bun run dev<br/><span>GET /</span> 200 OK ▋</code></div>
+                                    )}
+                                </div>
+                                <b>{data.title}</b>
+                                <small>{[data.type, data.role].filter(Boolean).join(" · ")}</small>
+                            </a>
+                        );
+                    })}
+                </div>
             </section>
             <section id="experience">
                 <div class="heading"><h2>Work experience</h2></div>
@@ -102,35 +113,17 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
             <section id="open-source">
                 <div class="heading"><h2>Open source</h2></div>
                 {repos.map(({repository,entries}) => (
-                    <details>
-                        <summary><span>{repository.split("/").slice(-2).join(" / ")}</span><small>{entries.length} {entries.length === 1 ? "entry" : "entries"}</small></summary>
-                        <article class="flex items-center"><a href={repository}>Visit repository ↗</a><GitHubStars stars={stars[repository] ?? 0}/></article>
-                        {entries.map(entry => (
-                            <article>
-                                <small>{entry.date.toISOString().slice(0,10)}</small>
-                                <b>{entry.title}</b><InlineText text={entry.description}/>
-                                {entry.highlights.length > 0 && <ul>{entry.highlights.map(text => <li><InlineText text={text}/></li>)}</ul>}
-                                <div>{[entry.pullRequest,entry.commit,...entry.issues].map(url => url && (
-                                    <a href={url}>{url === entry.commit ? `Commit ${url.split("/").pop()?.slice(0,7)}` : `#${url.split("/").pop()}`} ↗</a>
-                                ))}</div>
-                            </article>
-                        ))}
-                    </details>
+                    <Contributions repository={repository} entries={entries} stars={stars[repository] ?? 0}/>
                 ))}
             </section>
             <section id="stack">
                 {stack.map(({data}) => <>
                     <div class="heading"><h2>{data.title}</h2></div>
-                    <div class="tools">{data.items.map(({name,url}) => (
-                        <a href={url}><img src={`/assets/icon/${name.toLowerCase()}.svg`} loading="lazy" aria-hidden="true" alt={name}/>{name}</a>
-                    ))}</div>
+                    <Tools items={data.items}/>
                 </>)}
             </section>
-            <footer id="collaborate">
-                <span>Built with Astro, React &amp; Tailwind.<br/>Pixel art by <a href="https://nacila.itch.io/">Nacila</a>.</span>
-                <i aria-hidden="true"></i><a href="mailto:syahrulbhudif@ryuko.my.id">Get in touch ↗</a>
-            </footer>
-        </div>
+            <RabbitHoles/>
+        </Book>
     </main>
     <script>
         const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".nav a"));
@@ -145,3 +138,50 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
         window.addEventListener("hashchange", markCurrent);
     </script>
 </Layout>
+
+<style>
+    .shelf {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px clamp(14px, 2vw, 30px);
+        padding: 5px 4px 0 0;
+    }
+    .shelf .cover { padding: 0; background: #ddc8fa; border: 2px solid #39274c; }
+    .shelf .project:nth-child(6n+2) .cover { background: #ffbd94; }
+    .shelf .project:nth-child(6n+3) .cover { background: #a4dbca; }
+    .shelf .project:nth-child(6n+4) .cover { background: #ffc4d6; }
+    .shelf .project:nth-child(6n+5) .cover { background: #ffdf90; }
+    .shelf .project:nth-child(6n) .cover { background: #bbdafa; }
+    .bar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 2px 8px;
+        border-bottom: 1px solid #39274c;
+        font: 18px/1 "VT323", monospace;
+    }
+    .bar span { margin-left: auto; font: bold 16px/1.3 "Space Mono", monospace; }
+    .shelf img, .terminal { aspect-ratio: 16 / 9; }
+    .terminal { display: grid; place-items: center; background: #231837; color: #fff4db; font: clamp(12px, 1.4vw, 20px)/1.6 monospace; }
+    .terminal span { color: #a4dbca; }
+    .shelf b { line-height: 1; margin-bottom: 4px; text-wrap: balance; }
+    .shelf small { text-wrap: pretty; }
+    @media (prefers-reduced-motion: no-preference) {
+        #projects:target .heading :global(svg) { animation: hop 380ms ease-out; }
+        .bar svg { transition: transform 220ms cubic-bezier(.2, 1.65, .4, 1); }
+        .project:is(:focus-visible, :hover) .bar svg { transform: translateY(-2px) rotate(-14deg); }
+        .shelf .project:focus-visible .cover { transform: translateY(-4px) rotate(-1.5deg); }
+        @media (hover: hover) {
+            .shelf .project:nth-child(even):hover:not(:active) .cover { transform: translateY(-4px) rotate(1.5deg); }
+        }
+    }
+    @keyframes hop {
+        25% { transform: translateY(-8px) rotate(-9deg); }
+        55% { transform: translateY(1px) scaleY(.87); }
+        75% { transform: translateY(-3px) rotate(5deg); }
+    }
+    @media (max-width: 480px) {
+        .bar { padding: 1px 5px; font-size: 16px; gap: 4px; }
+        .shelf small { font-size: 11px; }
+    }
+</style>

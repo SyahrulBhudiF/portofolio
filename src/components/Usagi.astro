@@ -1,0 +1,12 @@
+---
+import animation from "@/assets/usagi.gif";
+import still from "@/assets/usagi.png";
+---
+<picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset={still.src}/>
+    <img src={animation.src} width="320" height="320" alt=""/>
+</picture>
+<style>
+    picture, img { display: block; }
+    img { width: 100%; image-rendering: pixelated; }
+</style>

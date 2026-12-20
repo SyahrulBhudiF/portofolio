@@ -21,4 +21,10 @@ stack:
   - { name: Moon, url: https://moonrepo.dev/ }
 ---
 
-The system extracts X, Y, theta, and magnitude micro-movement features from 7×7 POC-ABS blocks across the right eye-eyebrow, left eye-eyebrow, and mouth regions. A TabR classifier separates low and high anxiety levels, reaching 58% accuracy in evaluation. Results are validated against questionnaires and expert-defined anxiety groupings.
+## What did the model pick up?
+
+A label alone makes it hard to inspect a prediction. I put the detected events on a timeline synced to the video, so a reviewer can go back to the frames behind each result.
+
+I used 68 facial landmarks to locate the eyes, eyebrows, and mouth. POC-ABS measures tiny movements in 7×7 blocks. Their horizontal and vertical displacement, angle, and magnitude feed a TabR classifier.
+
+The model reached **58% accuracy** separating low and high anxiety groups in the evaluation against questionnaires and expert groupings. That’s a research result with plenty of uncertainty. It can’t tell someone whether they have anxiety.

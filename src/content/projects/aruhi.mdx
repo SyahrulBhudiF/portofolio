@@ -23,6 +23,12 @@ stack:
   - { name: Alchemy, url: https://alchemy.run/ }
 ---
 
-Each Discord user connects their own accounts. They can preview a post with an image, choose where to publish, and see a result for each selected platform. Only the draft's creator can change or publish it, and drafts expire after 24 hours.
+## Did I just post that twice?
 
-Aruhi runs on a Cloudflare Worker. Durable Objects coordinate draft actions so repeated clicks don't publish the same draft twice. Account tokens are encrypted and stored in the account Durable Object's transactional storage. Cloudflare R2 holds temporary JPEGs for Instagram; Aruhi removes them after the publish attempt.
+You hit Publish in Discord, wait a second, then hit it again. Now there are two requests, one draft, and potentially two copies of the same post on each platform.
+
+I use a Cloudflare Durable Object to coordinate those clicks so **a second click can’t publish the same draft again**. Discord shows a separate result for LinkedIn and Instagram.
+
+Only the author can edit or publish a draft. I keep each user’s encrypted tokens in a separate account Durable Object.
+
+There’s some cleanup behind the scenes, too. Private drafts expire after 24 hours. Instagram needs a temporary JPEG, so Aruhi puts it in R2 and removes it after the attempt, even if publishing fails.

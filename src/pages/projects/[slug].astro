@@ -1,8 +1,11 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
+import Book from "@/components/Book.astro";
 import GitHubStars from "@/components/GitHubStars";
+import MarginNote from "@/components/MarginNote.astro";
+import PixelParallaxScene from "@/components/PixelParallaxScene.astro";
 import ProjectGallery from "@/components/ProjectGallery";
-import TechStackItem from "@/components/ui/TechStackItem";
+import Tools from "@/components/Tools.astro";
 import Layout from "@/layouts/Layout.astro";
 import { getGitHubStars } from "@/lib/github";
 import { projectImage } from "@/lib/projectImages";
@@ -24,6 +27,7 @@ export async function getStaticPaths() {
     params: { slug: project.data.slug ?? project.id },
     props: {
       project,
+      number: String(index + 1).padStart(2, "0"),
       stars: [project.data.sourceClient, project.data.sourceServer, project.data.sourceModel]
         .flatMap((url) => (url ? [url] : []))
         .reduce((total, url) => total + (stars[url] ?? 0), 0),
@@ -35,17 +39,15 @@ export async function getStaticPaths() {
 
 interface Props {
   project: Project;
+  number: string;
   stars: number;
   previous: Project | null;
   next: Project | null;
 }
 
-const { project, stars, previous, next } = Astro.props;
+const { project, number, stars, previous, next } = Astro.props;
 const { data } = project;
 const { Content } = await render(project);
-// Three of the projects have no MDX body; without this the heading and its
-// rule would render over nothing.
-const hasOverview = Boolean(project.body?.trim());
 
 const assetBase = `/assets/projects/${project.id}`;
 const cover = data.hasImage ? projectImage(`${assetBase}/cover.webp`) : null;
@@ -55,7 +57,7 @@ const gallery = data.gallery.map((image) => ({
 }));
 
 const dateLabel = data.date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-const meta = [data.type, data.role, dateLabel].filter(Boolean).join(" · ");
+const meta = [data.type, data.role].filter(Boolean).join(" · ");
 
 const sourceLinks = [
   { url: data.sourceClient, label: "Client Source" },
@@ -68,140 +70,154 @@ const sourceLinks = [
         title={`${data.title} – Syahrul Bhudi Ferdiansyah`}
         description={data.description}
 >
-    <main id="home" class="relative z-10 flex w-full justify-center px-16 pt-16 pb-32 text-white max-md:px-4 max-md:pt-16">
-        <article class="flex w-full max-w-5xl flex-col gap-7">
-            <a
-                    href="/#projects"
-                    class="pixel-tag flex w-fit items-center gap-2 px-3 py-1.5 font-mono text-xs tracking-[0.16em] text-white uppercase outline-none transition-transform duration-200 ease-out hover:-translate-x-0.5 focus-visible:-translate-x-0.5"
-            >
-                &lsaquo; Back to projects
-            </a>
-
-            <header class="flex flex-col gap-1.5">
-                <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-                    <h1 class="text-retro-card text-5xl leading-tight max-sm:text-3xl">{data.title}</h1>
-                    <GitHubStars stars={stars} size={20} className="text-purple-200 text-lg"/>
-                </div>
-                <p class="font-mono text-xs tracking-[0.12em] text-purple-200/80 uppercase">{meta}</p>
-            </header>
-
-            {cover && (
-                    <div class="pixel-photo">
-                        {/* Natural ratio rather than a forced 16/9 — covers run
-                            from 1.41 to 1.86, and one ratio cropped the tallest
-                            by a fifth. max-h keeps even the tallest above the
-                            fold; object-contain means it shrinks, never crops. */}
-                        <img src={cover.src} srcset={cover.srcSet} sizes={cover.srcSet && "(max-width: 767px) calc(100vw - 2rem), min(100vw - 8rem, 64rem)"}
-                             alt={`${data.title} cover`} class="max-h-[70vh] w-full object-contain" fetchpriority="high" decoding="async"/>
-                    </div>
-            )}
-
-            <div class="flex flex-col gap-4">
-                <p class="max-w-3xl text-base leading-relaxed text-gray-300">{data.description}</p>
-
-                {(data.demo || sourceLinks.length > 0) && (
-                        <div class="flex flex-wrap gap-3">
-                            {data.demo && (
-                                    <a
-                                            href={data.demo}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="pixel-tag flex items-center gap-2 px-4 py-1.5 text-sm text-white outline-none transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
-                                    >
-                                        Live Demo
-                                    </a>
-                            )}
-                            {sourceLinks.map((link) => (
-                                    <a
-                                            href={link.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="pixel-tag flex items-center gap-2 px-4 py-1.5 text-sm text-white outline-none transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
-                                    >
-                                        <img src="/assets/icon/github.svg" alt="" width={15} height={15} loading="lazy"/>
-                                        {link.label}
-                                    </a>
-                            ))}
-                        </div>
+    <main id="home">
+        <aside>
+            <div class="scene">
+                <PixelParallaxScene/>
+                <a href="/#projects" class="back">← All projects</a>
+                {cover && (
+                    <a class="print" style={`--photo: photo-${project.id}`} href={cover.src} target="_blank" rel="noopener" aria-label={`Open full-size ${data.title} cover`}>
+                        <img src={cover.src} srcset={cover.srcSet} sizes={cover.srcSet && "(max-width: 800px) 70vw, min(30vw, 480px)"}
+                             alt={`${data.title} cover`} fetchpriority="high" decoding="async"/>
+                    </a>
                 )}
             </div>
-
-            <!-- Single column: a 17rem rail could not hold a 13-item stack
-                 without going ragged, and it left a tall void beside a short
-                 overview. Full width lets the stack sit on an even grid. -->
-            <div class="flex flex-col gap-10">
-                    {hasOverview && (
-                            <section>
-                                <h2 class="detail-eyebrow">Overview</h2>
-                                <div class="mt-3 border-t-2 border-accent-muted pt-4 leading-[1.75] text-white/80 [&>*+*]:mt-4 [&_a]:text-accent-link [&_a]:underline [&_a]:underline-offset-[3px] [&_code]:bg-surface-inset [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.875em] [&_h2]:mt-7 [&_h2]:font-['VT323'] [&_h2]:text-2xl [&_h2]:leading-tight [&_h2]:text-white [&_h3]:mt-5 [&_h3]:font-['VT323'] [&_h3]:text-xl [&_h3]:leading-tight [&_h3]:text-purple-100 [&_li+li]:mt-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_pre]:bg-surface-inset [&_pre]:p-4 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_ul]:list-disc [&_ul]:pl-5">
-                                    <Content/>
-                                </div>
-                            </section>
-                    )}
-
-                    {gallery.length > 0 && (
-                            <section>
-                                <h2 class="detail-eyebrow">Gallery</h2>
-                                <div class="mt-3 border-t-2 border-accent-muted pt-5">
-                                    <ProjectGallery images={gallery} aspect={data.galleryAspect} client:visible/>
-                                </div>
-                            </section>
-                    )}
-
-                    <section>
-                        <h2 class="detail-eyebrow">Stack</h2>
-                        <!-- Equal-width tracks, and the gap carries each block's
-                             15px shadow now that the chip's own margin is off. -->
-                        <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-x-6 gap-y-5 border-t-2 border-accent-muted pt-5">
-                            {data.stack.map((tech) => (
-                                    <TechStackItem tech={tech.name} url={tech.url} size="small" className="m-0 w-full justify-start"/>
-                            ))}
-                        </div>
-                    </section>
-
-                    {data.contributors && data.contributors.length > 0 && (
-                            <section>
-                                <h2 class="detail-eyebrow">Contributors</h2>
-                                <ul class="mt-3 flex flex-wrap gap-x-10 gap-y-3 border-t-2 border-accent-muted pt-4">
-                                    {data.contributors.map((contributor) => (
-                                            <li>
-                                                <a
-                                                        href={contributor.link ?? "#"}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        class="flex flex-col outline-none hover:text-purple-100 focus-visible:text-purple-100"
-                                                >
-                                                    <span class="text-sm text-white">{contributor.name}</span>
-                                                    <span class="font-mono text-xs tracking-[0.12em] text-purple-200/70 uppercase">{contributor.role}</span>
-                                                </a>
-                                            </li>
-                                    ))}
-                                </ul>
-                            </section>
-                    )}
-            </div>
-
-            <nav class="flex flex-wrap items-center justify-between gap-4 border-t-2 border-accent-muted pt-6">
-                {previous ? (
-                        <a
-                                href={`/projects/${projectSlug(previous)}/`} data-astro-prefetch="hover"
-                                class="flex min-w-0 flex-col outline-none hover:text-purple-100 focus-visible:text-purple-100"
-                        >
-                            <span class="font-mono text-xs tracking-[0.12em] text-purple-200/70 uppercase">&lsaquo; Newer</span>
-                            <span class="truncate text-sm text-white">{previous.data.title}</span>
-                        </a>
-                ) : <span/>}
-
-                {next ? (
-                        <a
-                                href={`/projects/${projectSlug(next)}/`} data-astro-prefetch="hover"
-                                class="flex min-w-0 flex-col text-right outline-none hover:text-purple-100 focus-visible:text-purple-100"
-                        >
-                            <span class="font-mono text-xs tracking-[0.12em] text-purple-200/70 uppercase">Older &rsaquo;</span>
-                            <span class="truncate text-sm text-white">{next.data.title}</span>
-                        </a>
-                ) : <span/>}
+            <header class="bio">
+                <div class="folio">Project {number} &nbsp; / &nbsp; {dateLabel}<GitHubStars stars={stars}/></div>
+                <h1>{data.title}</h1>
+                <div class="meta">{meta}</div>
+                <p>{data.description}</p>
+                {(data.demo || sourceLinks.length > 0) && (
+                    <div class="links">
+                        {data.demo && <a href={data.demo} target="_blank" rel="noopener noreferrer">Live demo ↗</a>}
+                        {sourceLinks.map(({url,label}) => <a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>)}
+                    </div>
+                )}
+            </header>
+        </aside>
+        <Book>
+            <article><Content/></article>
+            {gallery.length > 0 && (
+                <section>
+                    <div class="heading"><h2>Gallery</h2><MarginNote text="zoom in"/></div>
+                    <ProjectGallery images={gallery} aspect={data.galleryAspect} client:visible={{rootMargin: "400px"}}/>
+                </section>
+            )}
+            <section>
+                <div class="heading"><h2>Stack</h2></div>
+                <Tools items={data.stack}/>
+            </section>
+            {data.contributors && data.contributors.length > 0 && (
+                <section>
+                    <div class="heading"><h2>Contributors</h2></div>
+                    <ul class="flex flex-wrap gap-x-8 gap-y-3">
+                        {data.contributors.map(({name,role,link}) => (
+                            <li>{link ? <a href={link}>{name} ↗</a> : name}<small>{role}</small></li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            <nav class="pager" aria-label="Adjacent projects">
+                {previous && <a href={`/projects/${projectSlug(previous)}/`} data-astro-prefetch="hover"><small>← Newer</small>{previous.data.title}</a>}
+                {next && <a class="older" href={`/projects/${projectSlug(next)}/`} data-astro-prefetch="hover"><small>Older →</small>{next.data.title}</a>}
             </nav>
-        </article>
+        </Book>
     </main>
 </Layout>
+
+<style>
+    aside { min-width: 0; }
+    .scene { display: grid; place-items: center; padding-top: 48px; container-type: size; }
+    @media (min-width: 801px) {
+        .scene { height: clamp(240px, 34svh, 400px); }
+        .bio { flex: 1 0 auto; padding-top: 16px; }
+    }
+    .back { position: absolute; top: 16px; left: 8%; color: #ffe19b; font: 22px "VT323", monospace; }
+    .back:hover { text-decoration: underline; }
+    .print {
+        transform: rotate(-3deg);
+        background: var(--paper);
+        padding: 7px;
+        box-shadow: 5px 6px #140d24;
+        cursor: zoom-in;
+    }
+    .print::before {
+        content: "";
+        position: absolute;
+        top: -9px;
+        left: 36%;
+        width: 28%;
+        height: 20px;
+        background: #ffdb86df;
+        transform: rotate(5deg);
+    }
+    .print img { max-width: min(29vw, 480px); max-height: min(100cqh - 58px, 365px); }
+    @media (prefers-reduced-motion: no-preference) {
+        .print {
+            transform-origin: 50% 0;
+            transition: rotate 320ms cubic-bezier(.2, 1.7, .4, 1), scale 180ms ease-out;
+        }
+        :global(html:not([data-returning])) .print {
+            animation: settle 780ms ease-out;
+        }
+        .print::after {
+            content: "";
+            position: absolute;
+            top: 15%;
+            left: -24px;
+            width: 4px;
+            height: 4px;
+            background: #ffe19b;
+            box-shadow: 0 -4px #ffe19b, 0 4px #ffe19b, -4px 0 #ffe19b, 4px 0 #ffe19b,
+                        0 -8px #ffe19b, 0 8px #ffe19b, -8px 0 #ffe19b, 8px 0 #ffe19b,
+                        -12px 16px #dcbaff, 12px -16px #dcbaff;
+            pointer-events: none;
+            opacity: 0;
+            animation: twinkle 620ms 250ms ease-out;
+        }
+        .print:focus-visible { rotate: 3deg; }
+        @media (hover: hover) {
+            .print:hover { rotate: 3deg; scale: 1.025; }
+            .print:hover::after { animation: sparkle 480ms ease-out; }
+        }
+        .print:active { scale: .97; }
+    }
+    @keyframes settle {
+        0% { transform: translateY(-10px) rotate(-8deg); }
+        35% { transform: rotate(.5deg); }
+        65% { transform: rotate(-4.5deg); }
+        85% { transform: rotate(-2.5deg); }
+        100% { transform: rotate(-3deg); }
+    }
+    @keyframes twinkle {
+        0% { transform: scale(.3); opacity: 0; }
+        35% { transform: scale(1.15); opacity: 1; }
+        100% { transform: translateY(-12px) scale(.5); opacity: 0; }
+    }
+    @keyframes sparkle {
+        0% { transform: rotate(-45deg) scale(.2); opacity: 0; }
+        45% { transform: rotate(0) scale(1.25); opacity: 1; }
+        100% { transform: rotate(45deg) scale(.3); opacity: 0; }
+    }
+    .folio, .meta { font: 21px/1.1 "VT323", monospace; }
+    .folio { display: flex; justify-content: space-between; color: #ffe19b; }
+    h1 { font-size: min(3.85vw, 63px); margin-block: 12px 16px; overflow-wrap: anywhere; text-wrap: balance; }
+    .meta { color: #dfcafa; }
+    article { padding: 0; font-size: 14px; max-width: 72ch; }
+    article > :global(h2) { margin-top: 24px; text-wrap: balance; }
+    article > :global(h2 + p) { margin-top: 12px; }
+    article :global(strong) { font-weight: inherit; background: linear-gradient(transparent 55%, #ffe19b 55%); }
+    article > :global(* + *) { margin-top: 1em; }
+    .pager { display: flex; gap: 16px; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px; font: 24px/1.1 "VT323", monospace; }
+    .pager small { font: 12px "Space Mono", monospace; margin-bottom: 5px; }
+    .pager a:hover, li a:hover { background: #ffdc87; }
+    .older { margin-left: auto; text-align: right; }
+    @media (max-width: 800px) {
+        .back { left: 5%; top: 10px; }
+        .scene { height: clamp(210px, 63vw, 340px); padding-top: 28px; }
+        .print img { max-width: 66vw; max-height: min(41vw, 245px); }
+        h1 { font-size: min(9vw, 50px); }
+        .links { justify-content: start; gap: 12px; }
+        article { font-size: 13px; }
+    }
+</style>

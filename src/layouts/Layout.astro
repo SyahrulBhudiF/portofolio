@@ -7,18 +7,20 @@ import "@fontsource/space-mono/700.css";
 import "@fontsource/vt323/400.css";
 import Analytics from "@vercel/analytics/astro";
 import SpeedInsights from "@vercel/speed-insights/astro";
-import Navbar from "../components/Navbar";
+import "@/styles/field-notes.css";
 
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
 const {
+  noindex = false,
   title = "Syahrul Bhudi Ferdiansyah – Portfolio",
   description = "Syahrul Bhudi Ferdiansyah, a software engineer based in Indonesia. Explore my projects, work history and open source contributions.",
 } = Astro.props;
-const projectPage = Astro.url.pathname.startsWith("/projects/");
+const isArticle = Astro.url.pathname.startsWith("/blog/");
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL("/og-image.png", Astro.site);
@@ -39,10 +41,10 @@ const ogImage = new URL("/og-image.png", Astro.site);
     <meta name="description" content={description}/>
     <meta name="author" content="Syahrul Bhudi Ferdiansyah"/>
     <meta name="keywords" content="Syahrul, Bhudi, Ferdiansyah, Portfolio, Web Developer, Software Engineer, Next.js, SvelteKit, TypeScript, Laravel, Golang, DevOps, Backend Developer, Frontend Developer, Database"/>
-    <link rel="canonical" href={canonical}/>
+    {noindex ? <meta name="robots" content="noindex"/> : <link rel="canonical" href={canonical}/>}
     <meta property="og:title" content={title}/>
     <meta property="og:description" content={description}/>
-    <meta property="og:type" content="website"/>
+    <meta property="og:type" content={isArticle ? "article" : "website"}/>
     <meta property="og:url" content={canonical}/>
     <meta property="og:image" content={ogImage}/>
     <meta property="og:image:type" content="image/png"/>
@@ -55,6 +57,12 @@ const ogImage = new URL("/og-image.png", Astro.site);
     <meta name="twitter:image" content={ogImage}/>
     <meta name="twitter:image:alt" content="リュウコ — Syahrul"/>
     <title>{title}</title>
+    <script is:inline>
+      // Only play the intro on arrival, never over a project transition.
+      if (document.referrer.startsWith(location.origin + "/") || performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
+        document.documentElement.dataset.returning = "";
+      }
+    </script>
     {import.meta.env.DEV && (
       <script>
         import { scan } from "react-scan";
@@ -63,10 +71,9 @@ const ogImage = new URL("/og-image.png", Astro.site);
       </script>
     )}
 </head>
-<body class:list={["overflow-x-clip", projectPage && "bg-linear-to-b from-scene-start via-scene-middle to-scene-end bg-fixed"]}>
-<a href={projectPage ? "#home" : "#index"} class="skip-link">Skip to main content</a>
+<body class="overflow-x-clip">
+<a href={Astro.url.pathname === "/" ? "#index" : "#home"} class="skip-link">Skip to main content</a>
 <slot/>
-{projectPage && <Navbar client:load />}
 <SpeedInsights/>
 <Analytics/>
 </body>

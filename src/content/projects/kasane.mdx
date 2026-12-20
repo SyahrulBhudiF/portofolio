@@ -1,7 +1,7 @@
 ---
 title: Kasane
 type: Desktop Application
-description: A native, local-first desktop app for syncing folders with Google Drive and keeping recoverable local file history.
+description: A native desktop app for syncing folders across Google Drive accounts. Choose a sync direction, exclude files, and keep recoverable history locally.
 date: 2026-12-07
 role: Product Engineer
 sourceClient: https://github.com/SyahrulBhudiF/Kasane
@@ -23,6 +23,10 @@ stack:
   - { name: Bazel, url: https://bazel.build/ }
 ---
 
-Kasane keeps local folders in sync with Google Drive while preserving recoverable file history. It supports multiple Google Drive accounts, configurable sync directions and exclude rules, inline previews for images, PDFs, and text, and local snapshots with diffs and safety-snapshot restores.
+## What if I sync the wrong edit?
 
-The app is built in Go with MyGO and ships as a native desktop app with no Electron, webview, or backend server. OAuth tokens stay in the OS keyring, transfers are checkpointed to a local journal that survives restarts and offline drops, and the interface supports System, Light, and Dark themes.
+Say I accidentally delete half of `trip-notes.txt`. Google Drive gets the shorter file. Sync worked perfectly, and I still want yesterday’s notes back.
+
+That’s why I gave Kasane **a local history of its own**. I can read the diff before restoring a snapshot. Kasane takes another snapshot just before the restore, so I can undo that decision too.
+
+The other case is a transfer that stops halfway. I checkpoint progress in a local journal that survives a restart or a lost connection. The whole thing runs on the desktop in Go and MyGO, with credentials in the OS keyring and no backend server.
