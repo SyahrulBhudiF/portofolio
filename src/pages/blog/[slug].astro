@@ -1,4 +1,7 @@
 ---
+import "@fontsource/monaspace-neon/400.css";
+import "@fontsource/monaspace-neon/400-italic.css";
+import "@fontsource/monaspace-neon/700.css";
 import { type CollectionEntry, render } from "astro:content";
 import Book from "@/components/Book.astro";
 import Layout from "@/layouts/Layout.astro";
@@ -27,6 +30,37 @@ const { Content } = await render(post);
         </Book>
     </main>
 </Layout>
+<script>
+    const timers = new WeakMap<HTMLButtonElement, number>();
+    document.querySelector(".prose")?.addEventListener("click", async (event) => {
+        const button = (event.target as Element | null)?.closest<HTMLButtonElement>(".code-copy");
+        if (!button) return;
+        const code = button.closest(".code-frame")?.querySelector("pre code")?.textContent;
+        if (!code) return;
+        try {
+            await navigator.clipboard.writeText(code);
+        } catch {
+            const area = document.createElement("textarea");
+            area.value = code;
+            area.style.position = "fixed";
+            area.style.opacity = "0";
+            document.body.append(area);
+            area.select();
+            document.execCommand("copy");
+            area.remove();
+        }
+        button.textContent = "Copied!";
+        button.dataset.copied = "true";
+        clearTimeout(timers.get(button));
+        timers.set(
+            button,
+            window.setTimeout(() => {
+                button.textContent = "Copy";
+                delete button.dataset.copied;
+            }, 1800),
+        );
+    });
+</script>
 <style>
     main { display: block; max-width: 840px; }
     .blog-sheet :global(.book)::before,
@@ -49,7 +83,72 @@ const { Content } = await render(post);
     .prose { margin-top: 24px; border-top: 1px dashed var(--line); }
     .prose > :global(*) { margin-top: 1.2em; }
     .prose :global(h3) { font: 26px "VT323", monospace; }
-    .prose :global(pre) { overflow-x: auto; padding: 16px; font-size: .875em; }
+    .prose :global(code) {
+        font-family: "Monaspace Neon", "Space Mono", monospace;
+        font-feature-settings: "calt" 1, "liga" 1;
+    }
+    .prose :global(:not(pre) > code) {
+        background: #ede3dc;
+        color: #382451;
+        border: 1px solid #d2c3d6;
+        padding: 1px 5px;
+        font-size: .88em;
+    }
+    .prose :global(.code-frame) {
+        background: #211735;
+        border: 2px solid #382451;
+        box-shadow: 4px 4px #ccace1;
+    }
+    .prose :global(.code-bar) {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 14px 8px 18px;
+        border-bottom: 1px dashed #4d376b;
+    }
+    .prose :global(.code-lang) {
+        font: 18px/1 "VT323", monospace;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: #ffe19b;
+    }
+    .prose :global(.code-copy) {
+        font: 18px/1 "VT323", monospace;
+        letter-spacing: .04em;
+        min-width: 62px;
+        padding: 3px 10px;
+        color: #f1e8fc;
+        background: #30214a;
+        border: 1px solid #624380;
+        box-shadow: 2px 2px #140d24;
+        cursor: pointer;
+        transition: background-color 120ms ease-out, color 120ms ease-out, transform 80ms ease-out;
+    }
+    .prose :global(.code-copy:hover),
+    .prose :global(.code-copy:focus-visible) {
+        background: #ffdc87;
+        color: #291639;
+        border-color: #ffe19b;
+    }
+    .prose :global(.code-copy:active) {
+        transform: translate(1px, 1px);
+        box-shadow: 1px 1px #140d24;
+    }
+    .prose :global(.code-copy[data-copied]) {
+        background: #a6e3d0;
+        color: #19122c;
+        border-color: #a6e3d0;
+    }
+    .prose :global(.code-frame pre) {
+        margin: 0;
+        overflow-x: auto;
+        padding: 14px 18px 16px;
+        font-size: .84em;
+        line-height: 1.65;
+        scrollbar-color: #624380 #211735;
+        scrollbar-width: thin;
+    }
     .prose :global(ol) { list-style: decimal; padding-left: 20px; }
     .prose :global(blockquote) { border-left: 4px solid #ccace1; padding-left: 16px; }
     .prose :global(a) { display: inline; margin: 0; }

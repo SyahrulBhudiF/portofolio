@@ -1,0 +1,406 @@
+---
+title: "Proper Logging?"
+description: Beyond printing errors to the console. Using log levels right, designing audit logs for accountability, and wiring them up in Laravel.
+date: 2025-07-20
+draft: false
+---
+
+> "I already log all the errors, that's enough, right?"
+
+> "Audit logs? Isn't regular logging sufficient?"
+
+If you've ever had thoughts like that, you're not alone, I've been there too. So in this moment, I'd like to share about **Proper Logging**.
+
+## What is Logging?
+
+So basically logging is an act of recording events happening in a system. Logging is commonly used by developers and DevOps to see what went wrong or whether things are working as expected. Additionally, logging can be used to support audits by recording important actions or events.
+
+We already know that logging has several levels, but the most commonly used ones are:
+
+- **Debug**: Used to trace execution flow and find bugs at development or testing.
+- **Info**: Records successful operations and key events in the application lifecycle.
+- **Warning**: Indicates potential issues that require attention.
+- **Error**: Capture system failures or error flows.
+- **Critical or Fatal**: Reports severe problems that may cause partial or complete system failure.
+
+Let's take a look at some real-world examples of how these log levels are used in practice:
+
+```rust
+pub(crate) async fn register(
+    &self,
+    request: RegisterDto,
+) -> Result<Response<RegisterResponse>, Status> {
+    // Debug-level: log raw input (if safe) for development or QA environment
+    debug!("Register request received: {:?}", request);
+
+    // 1. Check if the user already exists
+    let user_exists = self
+        .adapter
+        .find_by_coll("email", &request.email)
+        .await
+        .map_err(|_| {
+            // Error-level: system failure, DB might be down or query failed
+            error!("Failed to query user with email: {}", request.email);
+            Status::internal("Failed to query user")
+        })?;
+
+    if user_exists.is_some() {
+        // Warn-level: user already exists
+        warn!("User with email {} already exists", request.email);
+        return Err(Status::already_exists("User already exists"));
+    }
+
+    // 2. Hash the password
+    let hashed_password = hash_password_async(request.password).await.map_err(|e| {
+        // Error-level: hashing (bcrypt or argon2) failed
+        error!("Failed to hash password: {}", e);
+        Status::internal("Failed to hash password")
+    })?;
+
+    // 3. Create new user
+    let user = User::new(
+        request.name,
+        request.email,
+        hashed_password,
+        UserStatus::Inactive,
+    );
+
+    // 4. Save user to database
+    self.adapter.save(&user).await.map_err(|e| {
+        // Error-level: failure to persist user to DB
+        error!("Failed to save user: {}", e);
+        Status::internal(format!("Failed to save user: {}", e))
+    })?;
+
+    // 5. Build response
+    let proto_user = UserResponse {
+        id: user.id.to_string(),
+        name: user.name.clone(),
+        email: user.email.clone(),
+    };
+
+    let response = RegisterResponse {
+        message: "User registered successfully".to_string(),
+        data: Some(RegisterData {
+            user: Some(proto_user),
+        }),
+    };
+
+    // Info-level: normal successful operation
+    info!("User registered successfully: {}", user.email);
+
+    Ok(Response::new(response))
+}
+```
+
+> For small or non-critical applications, standard logging may be sufficient. However, in large-scale or enterprise-level systems, having a more detailed and historical record of actions is essential not only for traceability and maintainability, but also for security and audits.
+
+## What About Audit Logging?
+
+Audit logging is a different beast.
+
+It's not about debugging the system, it's about accountability.
+
+Audit logs answer the question:
+
+- **Who** did it?
+- **What** they did?
+- **When** they did it?
+- **Where** and **how** they did it?
+- **What** was the result?
+
+### For Example
+
+```json
+{
+  "uuid": "a9f8b1d2-3456-47c3-91e2-1122aa33bb44",
+  "user_id": "c1d2e3f4-5678-90ab-cdef-1234567890ab",
+  "log": {
+    "action": "Update",
+    "table": "users",
+    "before": {
+      "name": "John",
+      "email": "john@example.com",
+      "status": "inactive",
+      "created_at": "2024-05-10T14:20:00Z",
+      "updated_at": "2025-06-01T09:00:00Z"
+    },
+    "after": {
+      "name": "Johnathan",
+      "email": "john@example.com",
+      "status": "active",
+      "created_at": "2024-05-10T14:20:00Z",
+      "updated_at": "2025-07-11T10:12:45Z"
+    }
+  },
+  "created_at": "2025-07-11T10:12:45Z"
+}
+```
+
+> Note: don't log sensitive information such as password, salt, google2fa secret, etc.
+
+### Explanation
+
+- **`user_id`**: The ID of the user who performed the action (in this case, user with ID `c1d2e3f4-5678-90ab-cdef-1234567890ab`).
+- **`log.action`**: The type of operation performed can be `"Create"`, `"Update"`, `"Delete"`, `"Restore"`, or more detail like `"Preview"`, `"Download"`.
+- **`log.table`**: The name of the database table where the change happened, here it's the `"users"` table.
+- **`log.before`**: The previous state of the data before the update was made.
+- **`log.after`**: The new state of the data after the update was applied.
+- **`created_at`**: Timestamp of when the log entry was created.
+
+> From the explanation above, we can understand **who** performed the action, **what** happened, **when** it happened, **where** and **how** it occurred, and **what** the result of the action was.
+
+### Real-World Examples
+
+To demonstrate this in a real-world context, I'll show how logging can be implemented using **Laravel**.
+
+**1. Create Logs table and model**
+
+```php
+public function up(): void
+{
+    Schema::create('Log', function (Blueprint $table) {
+        $table->uuid();
+        $table->foreignUuid('user_id')->nullable()->constrained()->noActionOnDelete();
+        $table->jsonb('log')->nullable();
+        $table->timestamp('created_at')->nullable();
+    });
+}
+```
+
+```php
+class Log extends Model
+{
+    use HasUuids;
+
+    protected $table = 'logs';
+
+    protected $primaryKey = 'uuid';
+
+    public $timestamps = false;
+
+    protected $fillable = [
+        'user_id',
+        'log',
+        'created_at',
+    ];
+
+    protected $casts = [
+        'log' => 'array',
+        'created_at' => 'datetime',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}
+```
+
+**2. Create a Listener to listen *eloquent-events***
+
+- Default operations such as `"Create"`, `"Update"`, `"Delete"`, and `"Restore"`, we can use **Observers** to log the changes:
+
+```php
+class LogTransactionObserver
+{
+    use ShouldObserveTrait;
+
+    /**
+     * Handle the Model "created" event.
+     *
+     * @param Model $model
+     * @return void
+     */
+    public function created(Model $model): void
+    {
+        $this->logChanges($model, 'Create');
+    }
+
+    /**
+     * Handle the Model "updated" event.
+     *
+     * @param Model $model
+     * @return void
+     */
+    public function updated(Model $model): void
+    {
+        $this->logChanges($model, 'Update');
+    }
+
+    /**
+     * Handle the Model "deleted" event.
+     *
+     * @param Model $model
+     * @return void
+     */
+    public function deleted(Model $model): void
+    {
+        $this->logChanges($model, 'Delete');
+    }
+
+    /**
+     * Handle the Model "restored" event.
+     *
+     * @param Model $model
+     * @return void
+     */
+    public function restored(Model $model): void
+    {
+        $this->logChanges($model, 'Restore');
+    }
+
+    /**
+     * Log the changes made to the model.
+     *
+     * @param Model $model
+     * @param string $action
+     * @return void
+     */
+    private function logChanges(Model $model, string $action): void
+    {
+        if (!$this->shouldObserve()) {
+            return;
+        }
+
+        try {
+            $userId = auth()->id();
+
+            $exclude = ['password', 'salt', 'google2fa_secret', 'email_verified_at', 'remember_token'];
+
+            $logData = json_encode([
+                'action' => $action,
+                'table' => $model->getTable(),
+                'before' => $action === 'Update' || $action === 'Delete'
+                    ? Arr::except($model->getOriginal(), $exclude)
+                    : new stdClass(),
+                'after' => $action === 'Create' || $action === 'Update'
+                    ? Arr::except($model->getAttributes(), $exclude)
+                    : new stdClass(),
+            ]);
+
+            Log::create([
+                'user_id' => $userId,
+                'log' => $logData,
+                'created_at' => now(),
+            ]);
+
+            \Illuminate\Support\Facades\Log::info("Successfully logged transaction: $logData");
+        } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Error logging transaction: $e->getMessage()");
+        }
+    }
+}
+```
+
+- For specific operations such as `"Preview"` and `"Download"`, we can use Laravel's events and listeners to handle them manually:
+
+```php
+class LogActionEvent
+{
+    use Dispatchable, InteractsWithSockets, SerializesModels;
+
+    /**
+     * Create a new event instance.
+     */
+    public function __construct(
+        public string      $fileName,
+        public string      $table,
+        public string      $userId,
+        public string|null $uuid = null,
+        public string      $action = 'Download',
+    )
+    {}
+}
+```
+
+```php
+class LogActionListener
+{
+    /**
+     * Create the event listener.
+     */
+    public function __construct()
+    {}
+
+    /**
+     * Handle the event of data exported.
+     * Log the data exported.
+     *
+     * @param LogActionEvent $event
+     * @return void
+     */
+    public function handle(LogActionEvent $event): void
+    {
+        try {
+            $logData = json_encode([
+                'action' => $event->action,
+                'table' => $event->table,
+                'fileName' => $event->fileName,
+                'uuid' => $event->uuid ?? null,
+                'before' => new \stdClass(),
+                'after' => new \stdClass(),
+            ]);
+
+            Log::create([
+                'user_id' => $event->userId,
+                'log' => $logData,
+                'created_at' => now(),
+            ]);
+
+            \Illuminate\Support\Facades\Log::info("Successfully logged data $event->action: $logData");
+        } catch (Exception $exception) {
+            \Illuminate\Support\Facades\Log::error("Error logging data $event->action: $exception->getMessage()");
+        }
+    }
+}
+```
+
+**3. Use Observers for model lifecycle events, or fire custom events for specific operations**
+
+- **Observers** usage example:
+
+```php
+#[ObservedBy([LogTransactionObserver::class])]
+class User extends Authenticatable
+{...}
+```
+
+> We only need to make sure that the model is being observed by the **LogTransactionObserver** we created earlier, and the logs will be recorded automatically when Eloquent events are fired.
+
+- Example of triggering a log event manually for specific operations:
+
+```php
+public function show(Document $document): Response
+{
+    $file = $this->showFile('documents/' . $document->filename);
+
+    event(new LogActionEvent(
+        fileName: $document->name,
+        table: 'documents',
+        userId: Auth::id(),
+        uuid: $document->uuid,
+        action: 'Preview'
+    ));
+
+    return $file;
+}
+```
+
+## Conclusion
+
+So... "Proper Logging?"
+
+It's not just printing errors or info to the console. It's about building a system that tracks behavior, actions, and changes in a way that's structured, searchable, and reliable. Proper logging helps with debugging, auditing, monitoring, and ultimately ensures your application remains trustworthy and maintainable.
+
+### Optional Tools for Enhanced Logging
+
+If your system needs more scalability, real-time monitoring, or centralized visibility, consider integrating tools like:
+
+- **ELK Stack (Elasticsearch, Logstash, Kibana)**: For log searching, visualization, and analytics.
+- **Sentry**: For real-time error tracking and alerting.
+- **Loggly**: For cloud-based centralized log management.
+
+These tools complement your in-app logs and help **bridge the gap between development and operations**.
+
+*Originally published on [Medium](https://medium.com/@syahrul4w/proper-logging-37d6f1639733).*
