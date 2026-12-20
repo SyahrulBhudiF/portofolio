@@ -1,0 +1,56 @@
+---
+import { type CollectionEntry, render } from "astro:content";
+import Book from "@/components/Book.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getPosts, postDate } from "@/lib/blog";
+
+export async function getStaticPaths() {
+  return (await getPosts()).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: CollectionEntry<"blog">;
+}
+const { post } = Astro.props;
+const { title, description, date } = post.data;
+const { Content } = await render(post);
+---
+<Layout title={`${title} – Rabbit Holes`} description={description}>
+    <main id="home" class="blog-sheet">
+        <Book>
+            <article>
+                <a href="/#blog" data-astro-prefetch="hover">← Rabbit Holes</a>
+                <h1>{title}</h1>
+                <small>{post.data.draft && "Draft · "}Syahrul Bhudi Ferdiansyah · <time datetime={date.toISOString()}>{postDate.format(date)}</time></small>
+                <div class="prose"><Content/></div>
+            </article>
+        </Book>
+    </main>
+</Layout>
+<style>
+    main { display: block; max-width: 840px; }
+    .blog-sheet :global(.book)::before,
+    .blog-sheet :global(.book)::after {
+        position: absolute;
+        content: "";
+        top: 0;
+        bottom: 0;
+        width: 12px;
+        background: radial-gradient(circle, #19122c 3px, transparent 3.5px) center top/12px 20px;
+    }
+    .blog-sheet :global(.book)::before { left: -6px; }
+    .blog-sheet :global(.book)::after { right: -6px; }
+    @media (max-width: 860px) {
+        .blog-sheet :global(.book)::before,
+        .blog-sheet :global(.book)::after { display: none; }
+    }
+    article { padding: 28px 0; font-size: clamp(14px, 2vw, 16px); line-height: 1.8; }
+    h1 { font: clamp(36px, 6vw, 56px)/1 "VT323", monospace; color: #382451; letter-spacing: normal; text-shadow: none; margin: 20px 0 12px; }
+    .prose { margin-top: 24px; border-top: 1px dashed var(--line); }
+    .prose > :global(*) { margin-top: 1.2em; }
+    .prose :global(h3) { font: 26px "VT323", monospace; }
+    .prose :global(pre) { overflow-x: auto; padding: 16px; font-size: .875em; }
+    .prose :global(ol) { list-style: decimal; padding-left: 20px; }
+    .prose :global(blockquote) { border-left: 4px solid #ccace1; padding-left: 16px; }
+    .prose :global(a) { display: inline; margin: 0; }
+</style>

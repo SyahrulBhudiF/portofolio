@@ -1,0 +1,130 @@
+---
+import type { CollectionEntry } from "astro:content";
+import GitHubStars from "../GitHubStars";
+import InlineText from "../ui/InlineText";
+
+type Props = Pick<CollectionEntry<"contributions">["data"], "repository" | "entries"> & {
+  stars: number;
+};
+const { repository, entries, stars } = Astro.props;
+const name = repository.split("/").slice(-2).join(" / ");
+const month = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+---
+<details class="repo" name="repositories">
+    <summary>
+        <span>{name}</span>
+        <small><GitHubStars stars={stars} size={14}/>{entries.length} {entries.length === 1 ? "entry" : "entries"}</small>
+        <a href={repository} aria-label={`Visit ${name} on GitHub`} title="Visit repository">↗</a>
+    </summary>
+    <div class="timeline">
+        {entries.map((entry, i) => (
+            <div class="patch">
+                {(!i || month.format(entries[i-1].date) !== month.format(entry.date)) && <h3>{month.format(entry.date)}</h3>}
+                <details name="patches">
+                    <summary>
+                        <time datetime={entry.date.toISOString().slice(0,10)}>{String(entry.date.getUTCDate()).padStart(2,"0")}</time>
+                        <span>{entry.title}</span>
+                    </summary>
+                    <article>
+                        <InlineText text={entry.description}/>
+                        {entry.highlights.length > 0 && <ul>{entry.highlights.map(text => <li><InlineText text={text}/></li>)}</ul>}
+                        <div>{[entry.pullRequest,entry.commit,...entry.issues].map(url => url && (
+                            <a href={url}>{url === entry.commit ? `Commit ${url.split("/").pop()?.slice(0,7)}` : `#${url.split("/").pop()}`} ↗</a>
+                        ))}</div>
+                    </article>
+                </details>
+            </div>
+        ))}
+        <div class="actions">
+            <button type="button" hidden class="more"></button>
+            <button type="button" hidden class="less">Show less ↑</button>
+        </div>
+    </div>
+</details>
+
+<script>
+    const batch = 5;
+    for (const repo of document.querySelectorAll<HTMLDetailsElement>(".repo")) {
+        const rows = Array.from(repo.querySelectorAll<HTMLElement>(".patch"));
+        const more = repo.querySelector<HTMLButtonElement>(".more")!;
+        const less = repo.querySelector<HTMLButtonElement>(".less")!;
+        const header = repo.querySelector("summary")!;
+        let shown = batch;
+
+        function show(count: number) {
+            shown = Math.min(count, rows.length);
+            rows.forEach((row, i) => { row.hidden = i >= shown; });
+            const remaining = rows.length - shown;
+            more.hidden = !remaining;
+            more.textContent = `Show ${Math.min(batch, remaining)} more (${remaining} remaining) ↓`;
+            less.hidden = shown <= batch;
+        }
+        function reset() {
+            repo.querySelector("details[open]")?.removeAttribute("open");
+            show(batch);
+        }
+        show(batch);
+        more.onclick = () => {
+            const firstNew = rows[shown].querySelector("summary")!;
+            show(shown + batch);
+            firstNew.focus();
+        };
+        less.onclick = () => {
+            reset();
+            header.focus({preventScroll: true});
+            header.scrollIntoView({block: "start"});
+        };
+        repo.ontoggle = () => {
+            if (!repo.open) reset();
+        };
+        // Closing a long sibling can move the newly opened row behind the sticky tabs.
+        repo.addEventListener("toggle", event => {
+            if (!(event.target instanceof HTMLDetailsElement) || !event.target.open) return;
+            const summary = event.target.querySelector("summary")!;
+            if (summary.getBoundingClientRect().top < 80) summary.scrollIntoView({block: "start"});
+        }, true);
+    }
+</script>
+
+<style>
+    summary { scroll-margin-top: 80px; }
+    .repo > summary { padding-block: 0; min-height: 46px; }
+    .repo > summary > span { overflow-wrap: anywhere; }
+    .repo small { display: flex; align-items: center; gap: 16px; white-space: nowrap; }
+    .repo summary a { padding: 10px 6px; color: var(--purple); font-size: 17px; }
+    .repo summary a:hover, .actions button:hover { background: #ffdc87; }
+    .timeline { padding: 2px 0 12px 9px; }
+    .patch { border-left: 1px solid #cbb9da; padding-left: 16px; }
+    h3 { font: 21px/1 "VT323", monospace; color: var(--purple); padding: 14px 0 4px; }
+    .patch summary { position: relative; min-height: 40px; font-size: 13px; border: none; padding: 7px 6px; }
+    .patch summary::before {
+        content: "";
+        position: absolute;
+        left: -20px;
+        width: 7px;
+        height: 7px;
+        border: 1px solid var(--purple);
+        background: var(--paper);
+    }
+    .patch details[open] summary::before, .patch summary:hover::before { background: var(--purple); }
+    .patch summary span { font-weight: normal; overflow-wrap: anywhere; }
+    time { color: var(--purple); font-size: 12px; }
+    article { padding: 8px 6px 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0 16px; padding-left: 17px; }
+    .actions button { cursor: pointer; font-size: 12px; color: var(--purple); text-decoration: underline; text-underline-offset: 4px; padding: 10px 0; }
+    @media (max-width: 520px) {
+        .repo small { flex-direction: column; gap: 0; align-items: end; }
+        .patch summary { font-size: 12px; }
+        .actions button { font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        details::details-content { transition: opacity 150ms ease, content-visibility 150ms allow-discrete; opacity: 0; }
+        details[open]::details-content { opacity: 1; transition: opacity 150ms ease; }
+        :global(#open-source:has(.repo[open])) .repo:not([open])::details-content,
+        .timeline:has(details[open]) details:not([open])::details-content { transition: none; }
+    }
+</style>

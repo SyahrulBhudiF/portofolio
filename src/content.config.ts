@@ -114,6 +114,15 @@ const techstackCollection = defineCollection({
 });
 
 export const collections = {
+  blog: defineCollection({
+    loader: glob({ pattern: "*.mdx", base: "./src/content/blog" }),
+    schema: z.object({
+      title: z.string(),
+      description: z.string(),
+      date: z.coerce.date(),
+      draft: z.boolean().default(false),
+    }),
+  }),
   projects: projectCollection,
   contributions: contributionCollection,
   experiences: experienceCollection,

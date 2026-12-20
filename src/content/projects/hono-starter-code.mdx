@@ -1,7 +1,7 @@
 ---
 title: Hono Starter Code
-type: Backend RESTFULL API Template
-description: Hono Starter Code is a Typescipt-based backend RESTFULL API with Hono Framework. Have a lot of features like Authentication, Authorization, Oauth2 (Google), Email Verification, Auto generate Swagger Documentation, and many more.
+type: REST API Template
+description: A TypeScript starter for Hono APIs with sign-in, permissions, email verification, and generated Swagger docs.
 date: 2025-1-28
 role: Backend Developer
 hasImage: false
@@ -14,3 +14,9 @@ stack:
   - { name: PostgreSQL, url: https://www.postgresql.org/docs/ }
   - { name: Docker, url: https://docs.docker.com/ }
 ---
+
+## Before the first real endpoint
+
+Take a route for editing a profile. Before writing the update, I need answers to two questions: who’s making this request, and are they allowed to edit this profile?
+
+I put **authentication and authorization** in a reusable Hono starter. It also handles Google OAuth and email verification. Swagger docs are generated automatically, so there’s a reference to work from when connecting a client.

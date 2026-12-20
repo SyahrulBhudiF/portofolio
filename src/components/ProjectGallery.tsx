@@ -1,7 +1,6 @@
-import { domAnimation, LazyMotion, useReducedMotion } from "framer-motion";
-import * as m from "framer-motion/m";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { type CSSProperties, type FC, useCallback, useEffect, useRef, useState } from "react";
+import { domAnimation, LazyMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { type FC, useEffect, useRef, useState } from "react";
 import Magnetic from "@/components/ui/Magnetic";
 
 export interface GalleryImage {
@@ -16,37 +15,27 @@ interface Props {
   aspect?: string;
 }
 
-// Inline, because components.css is unlayered and would beat a Tailwind
-// arbitrary property. cqw resolves against the thumbnail's own grid cell, so
-// the frame thins out with the image instead of staying at the cover's 14px.
-const THUMB_FRAME = {
-  "--band": "clamp(4px, 2cqw, 10px)",
-  "--drop": "clamp(5px, 2.2cqw, 11px)",
-} as CSSProperties;
-
 interface GalleryItemProps {
   image: GalleryImage;
   index: number;
   images: GalleryImage[];
   aspect?: string;
-  reduceMotion: ReturnType<typeof useReducedMotion>;
 }
 
 // The selection belongs to the item that opened the dialog. That keeps the
 // static gallery grid outside the state update when opening or paging images.
-const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect, reduceMotion }) => {
-  const [openAt, setOpenAt] = useState<number | null>(null);
+const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect }) => {
+  const [slide, setSlide] = useState<{ at: number; back: boolean } | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const isOpen = openAt !== null;
-  const active = openAt === null ? null : images[openAt];
+  const isOpen = slide !== null;
+  const active = slide && images[slide.at];
 
-  const step = useCallback(
-    (delta: number) =>
-      setOpenAt((current) =>
-        current === null ? current : (current + delta + images.length) % images.length,
-      ),
-    [images.length],
-  );
+  function step(delta: number) {
+    setSlide(
+      (current) =>
+        current && { at: (current.at + delta + images.length) % images.length, back: delta < 0 },
+    );
+  }
 
   // showModal() puts the dialog in the top layer, which brings a real focus
   // trap, Escape handling, and an inert background — none of which a div with
@@ -72,24 +61,18 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect, reduc
   }, [isOpen]);
 
   return (
-    <m.li
-      className="@container w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)]"
-      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.3, ease: "easeOut", delay: (index % 2) * 0.06 }}
-    >
+    <li className="min-w-0">
       <button
         type="button"
-        onClick={() => setOpenAt(index)}
-        className="block w-full cursor-zoom-in text-left outline-none"
+        onClick={() => setSlide({ at: index, back: false })}
+        className="gallery-shot block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-offset-4"
       >
         <Magnetic className="block">
-          <span className="pixel-photo block" style={THUMB_FRAME}>
+          <span className="block border border-[#39274c] bg-[#ede3dc] p-1 shadow-[3px_3px_#39274c]">
             <img
               src={image.src}
               srcSet={image.srcSet}
-              sizes={image.srcSet && "(max-width: 1024px) 50vw, 512px"}
+              sizes={image.srcSet && "(max-width: 800px) 44vw, min(25vw, 420px)"}
               decoding="async"
               alt={image.alt}
               loading="lazy"
@@ -99,93 +82,84 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect, reduc
           </span>
         </Magnetic>
         {image.caption && (
-          <span className="mt-2 block font-mono text-xs tracking-[0.12em] text-purple-200/80 uppercase">
-            {image.caption}
-          </span>
+          <span className="mt-2 block font-mono text-xs text-[#554562]">{image.caption}</span>
         )}
       </button>
 
       <dialog
         ref={dialogRef}
-        className="m-0 h-full max-h-screen w-full max-w-screen overflow-hidden border-0 bg-transparent p-0 text-inherit backdrop:bg-black/85 backdrop:backdrop-blur-sm"
+        className="photo-window"
+        closedby="any"
         aria-label="Project gallery"
-        onClose={() => setOpenAt(null)}
+        onClose={() => setSlide(null)}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight") step(1);
           if (event.key === "ArrowLeft") step(-1);
         }}
       >
         {active && (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-5 p-4">
-            <div className="absolute top-5 right-5">
-              <button
-                type="button"
-                onClick={() => setOpenAt(null)}
-                className="pixel-tag flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs text-white"
-              >
-                <X size={14} aria-hidden />
-                Close
-              </button>
-            </div>
-
-            <m.figure
-              key={active.src}
-              className="flex max-h-full min-h-0 flex-col items-center gap-3"
-              initial={reduceMotion ? false : { scale: 0.97, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+          <figure>
+            <button
+              type="button"
+              className="photo-close"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Close gallery"
+              title="Close (Esc)"
             >
-              <span className="pixel-photo block min-h-0">
-                <img
-                  src={active.src}
-                  decoding="async"
-                  alt={active.alt}
-                  className="block max-h-[70vh] w-auto max-w-full object-contain"
-                />
-              </span>
-              <figcaption className="text-center font-mono text-xs tracking-[0.12em] text-purple-200/80 uppercase">
+              <X size={20} aria-hidden />
+            </button>
+            <a
+              href={active.src}
+              target="_blank"
+              rel="noopener"
+              title="Open original image in a new tab"
+            >
+              <img
+                className="gallery-frame"
+                data-back={slide.back || undefined}
+                onLoad={(event) => event.currentTarget.setAttribute("data-ready", "")}
+                onAnimationEnd={(event) => event.currentTarget.removeAttribute("data-ready")}
+                src={active.src}
+                decoding="async"
+                alt={active.alt}
+              />
+            </a>
+            <figcaption>
+              <span aria-live="polite" aria-atomic="true">
                 {active.caption ?? active.alt}
-                <span className="ml-3 text-purple-300/50">
-                  {openAt + 1}/{images.length}
+                <span className="sr-only">
+                  {" "}
+                  ({slide.at + 1} of {images.length})
                 </span>
-              </figcaption>
-            </m.figure>
-
-            {images.length > 1 && (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => step(-1)}
-                  className="pixel-tag flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs text-white"
-                >
-                  <ChevronLeft size={14} aria-hidden />
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  onClick={() => step(1)}
-                  className="pixel-tag flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs text-white"
-                >
-                  Next
-                  <ChevronRight size={14} aria-hidden />
-                </button>
-              </div>
-            )}
-          </div>
+              </span>
+              {images.length > 1 && (
+                <div className="photo-controls">
+                  <button type="button" onClick={() => step(-1)} aria-label="Previous image">
+                    <ArrowLeft size={19} aria-hidden />
+                  </button>
+                  <span aria-hidden="true">
+                    {String(slide.at + 1).padStart(2, "0")} /{" "}
+                    {String(images.length).padStart(2, "0")}
+                  </span>
+                  <button type="button" onClick={() => step(1)} aria-label="Next image">
+                    <ArrowRight size={19} aria-hidden />
+                  </button>
+                </div>
+              )}
+            </figcaption>
+          </figure>
         )}
       </dialog>
-    </m.li>
+    </li>
   );
 };
 
 const ProjectGallery: FC<Props> = ({ images, aspect }) => {
-  const reduceMotion = useReducedMotion();
-
   if (images.length === 0) return null;
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <ul className="flex flex-wrap justify-center gap-4 sm:gap-6">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(145px,30%)),1fr))] gap-4">
         {images.map((image, index) => (
           <GalleryItem
             key={image.src}
@@ -193,7 +167,6 @@ const ProjectGallery: FC<Props> = ({ images, aspect }) => {
             index={index}
             images={images}
             aspect={aspect}
-            reduceMotion={reduceMotion}
           />
         ))}
       </ul>

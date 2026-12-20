@@ -30,6 +30,8 @@ stack:
   - { name: Alchemy, url: https://alchemy.run/ }
 ---
 
-Yohaku brings everyday file tasks into one place. It can convert and compress images, merge and reorganize PDF pages, and turn Office documents and Markdown into PDFs.
+## Why upload a file just to get it back?
 
-Local files are processed in the browser rather than uploaded. Effect organizes the processing code, and Rust compiled to WebAssembly handles operations such as assembling PDFs and exporting spreadsheets.
+If I have two PDFs on my laptop and want one PDF on that same laptop, a round trip to a server feels unnecessary. So I built Yohaku around one rule: **local files stay in the browser**.
+
+You can rearrange pages, merge documents, or turn Markdown into a PDF right in the tab. I use Effect to organize the processing steps. For jobs like assembling PDFs and exporting spreadsheets, the browser runs Rust compiled to WebAssembly.

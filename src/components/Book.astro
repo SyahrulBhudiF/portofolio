@@ -1,0 +1,121 @@
+---
+const tabs = {
+  index: "Index",
+  projects: "Projects",
+  experience: "Work",
+  "open-source": "OSS",
+  stack: "Stack",
+  blog: "Blog",
+};
+const current = Astro.url.pathname.split("/")[1];
+const pages = Object.entries(tabs).map(([id, label]) => ({
+  id,
+  label,
+  href: current && id === "index" ? "/" : `/#${id}`,
+}));
+---
+<div class:list={["book", { directory: !current }]}>
+    <nav class="nav" id="portfolio" aria-label="Portfolio">
+        {pages.map(({id, label, href}) => (
+            <a href={href}
+               aria-current={current === id ? "location" : undefined}>{label}</a>
+        ))}
+    </nav>
+    <slot/>
+    <footer id="collaborate">
+        <span>Built with Astro, React &amp; Tailwind.<br/>Pixel art by <a href="https://nacila.itch.io/">Nacila</a>.</span>
+        <i aria-hidden="true"></i>
+        <button id="keys" hidden aria-haspopup="dialog" aria-label="Keyboard shortcuts"><kbd>?</kbd> Keys</button>
+        <a href="mailto:syahrulbhudif@ryuko.my.id">Get in touch ↗</a>
+    </footer>
+    <dialog id="shortcuts" aria-labelledby="keys-title">
+        <form method="dialog">
+            <h2 id="keys-title">Keyboard shortcuts</h2>
+            <button aria-label="Close shortcuts"><kbd>Esc</kbd></button>
+        </form>
+        <div class="jumps">
+            {pages.map(({label, href}, i) => <a href={href}><kbd>{i+1}</kbd> {label}</a>)}
+        </div>
+        <p><span>Move across tabs</span><kbd>← →</kbd></p>
+        {!current && <p><span>Browse project gallery</span><kbd>← ↑ ↓ →</kbd></p>}
+        {!current && <p><span>Move between rows</span><kbd>↑ ↓</kbd></p>}
+        <p><span>Open selection</span><kbd>Enter</kbd></p>
+        <p><span>Focus current tab</span><kbd>Esc</kbd></p>
+        <label><input type="checkbox" checked/> Enable 1–6 and ? shortcuts</label>
+    </dialog>
+</div>
+
+<script>
+    const nav = document.querySelector<HTMLElement>("#portfolio")!;
+    const links = Array.from(nav.querySelectorAll("a"));
+    const help = document.querySelector<HTMLDialogElement>("#shortcuts")!;
+    const trigger = document.querySelector<HTMLButtonElement>("#keys")!;
+    const enabled = help.querySelector("input")!;
+    trigger.hidden = false;
+    trigger.onclick = () => help.showModal();
+    for (const jump of help.querySelectorAll("a")) jump.onclick = () => help.close();
+    function focusCurrent() {
+        nav.querySelector<HTMLElement>("[aria-current]")?.focus();
+    }
+    document.querySelector(".skip-link")?.addEventListener("click", event => {
+        event.preventDefault();
+        focusCurrent();
+    });
+    try {
+        enabled.checked = localStorage.getItem("shortcuts") !== "off";
+    } catch { /* Storage is optional in private browsing. */ }
+    enabled.onchange = () => {
+        try {
+            localStorage.setItem("shortcuts", enabled.checked ? "on" : "off");
+        } catch { /* The setting still applies to this page. */ }
+    };
+
+    document.addEventListener("keydown", event => {
+        const {key, target} = event;
+        if (event.defaultPrevented || event.isComposing || event.altKey || event.metaKey || event.ctrlKey ||
+            (event.shiftKey && key !== "?") || !(target instanceof HTMLElement) || target.isContentEditable ||
+            target.closest("input, textarea, select, dialog:not(#shortcuts)")) return;
+
+        if (enabled.checked && /^[1-6]$/.test(key) && !event.repeat) {
+            event.preventDefault();
+            if (help.open) help.close();
+            links[Number(key)-1].click();
+        } else if (help.open) return;
+        else if (enabled.checked && key === "?" && !event.repeat) {
+            event.preventDefault();
+            help.showModal();
+        } else if (key === "Escape") {
+            focusCurrent();
+        } else if (nav.contains(target) && (key === "ArrowLeft" || key === "ArrowRight")) {
+            event.preventDefault();
+            const index = links.findIndex(link => link === target);
+            links[(index + (key === "ArrowRight" ? 1 : -1) + links.length) % links.length].focus();
+        } else if (target.matches(".shelf .project") && key.startsWith("Arrow")) {
+            event.preventDefault();
+            const cards = Array.from(document.querySelectorAll<HTMLElement>(".shelf .project"));
+            const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 };
+            cards[cards.indexOf(target) + step[key as keyof typeof step]]?.focus();
+        } else if (target.matches(".directory summary") && (key === "ArrowUp" || key === "ArrowDown")) {
+            event.preventDefault();
+            const rows = Array.from(target.closest("section")!.querySelectorAll<HTMLElement>(
+                "summary:not([hidden] summary, details:not([open]) details summary)"
+            ));
+            rows[rows.indexOf(target) + (key === "ArrowDown" ? 1 : -1)]?.focus();
+        }
+    });
+</script>
+
+<style>
+    button { cursor: pointer; white-space: nowrap; }
+    kbd { font: 19px/1 "VT323", monospace; display: inline-block; min-width: 23px; padding: 1px 5px; text-align: center; border: 1px solid #78648c; box-shadow: 1px 2px #382451; background: var(--paper); }
+    button:hover kbd, .jumps a:is(:hover,:focus-visible) kbd { background: #ffdc87; }
+    dialog { margin: auto; width: min(370px, 92vw); padding: 20px; background: var(--paper); color: #382451; border: 2px solid; box-shadow: 6px 6px #382451; font-size: 13px; }
+    dialog::backdrop { background: #140d24b8; }
+    form, p { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h2 { font-size: 29px; }
+    .jumps { display: grid; grid-template-columns: 1fr 1fr; margin: 16px 0; padding: 10px 0; border-block: 1px dashed var(--line); }
+    .jumps a { padding: 6px 0; }
+    p { margin: 10px 0; }
+    label { display: flex; align-items: center; gap: 8px; margin-top: 20px; font-size: 12px; cursor: pointer; accent-color: #382451; }
+    @media (max-width: 480px) { #keys { font-size: 0; padding: 6px; } }
+</style>

@@ -2,7 +2,15 @@
 import { FileUser, Mail } from "lucide-react";
 import portrait from "@/assets/rin.webp";
 import { GithubIcon, LinkedinIcon } from "../BrandIcons";
-import SliderHome from "../SliderHome";
+import PixelParallaxScene from "../PixelParallaxScene.astro";
+
+const STICKY_NOTES = [
+  { text: "oh, you found me" },
+  { text: "あ、どうも", lang: "ja" },
+  { text: "sek, mikir" },
+  { text: "pengen rawon" },
+  { text: "besok aja deh" },
+];
 
 // Square-mask tiles: [class, x, y, w, h] in 800x700 artboard units.
 const PORTRAIT_TILES: [string, number, number, number, number][] = [
@@ -74,9 +82,10 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
 }));
 ---
 
-<section class="home-hero w-full h-screen overflow-hidden relative flex justify-center px-16 max-md:px-4" id="home">
-    <div class="hero-shell flex justify-center lg:justify-between h-full items-center w-full max-w-7xl py-16 z-10 lg:gap-12 max-lg:flex-col max-md:gap-4 max-lg:gap-10 max-lg:py-8">
-        <div class="pixel-portrait-wrap max-lg:w-[78%] max-md:w-full" aria-hidden="true">
+<aside>
+    <div class="scene">
+        <PixelParallaxScene />
+        <div class="pixel-portrait-wrap" aria-hidden="true">
             <svg class="sq-scene" viewBox="0 0 800 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                 <defs>
                     <mask id="pixel-sq-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="700" fill="white">
@@ -103,65 +112,130 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
                 <image class="sq-image" href={portrait.src} x="0" y="0" width="800" height="700" preserveAspectRatio="xMidYMid slice" mask="url(#pixel-sq-mask)" />
             </svg>
         </div>
-
-        <div class="hero-copy flex flex-col lg:w-[58%] max-lg:w-full max-lg:items-center max-lg:text-center">
-            <h1 class="pixel-name text-accent-heading" aria-label="Syahrul">
-                <span class="pixel-bracket title-char title-c1" aria-hidden="true">&lt;</span><span class="title-char title-c2">S</span><span class="title-char title-c3">Y</span><span class="title-char title-c4">A</span><span class="title-char title-c5">H</span><span class="title-char title-c6">R</span><span class="title-char title-c7">U</span><span class="title-char title-c8">L</span><span class="pixel-bracket title-char title-c9" aria-hidden="true">/&gt;</span>
-            </h1>
-            <p class="real-name text-white">Bhudi Ferdiansyah</p>
-            <div class="role-line text-white flex gap-3 items-center max-lg:justify-center">
-                <p class="role-prefix whitespace-nowrap">I'm a</p>
-                <SliderHome client:idle/>
-            </div>
-            <div class="hero-socials" aria-label="Social links">
-                <a class="pixel-frame" href="assets/cv_syahrul.pdf" download="Syahrul_CV.pdf" aria-label="Download CV">
-                    <FileUser size={24}/>
-                </a>
-                <a class="pixel-frame" href="https://github.com/SyahrulBhudiF" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-                    <GithubIcon size={24}/>
-                </a>
-                <a class="pixel-frame" href="mailto:syahrulbhudif@ryuko.my.id" aria-label="Email">
-                    <Mail size={24}/>
-                </a>
-                <a class="pixel-frame" href="https://www.linkedin.com/in/syahrulbhudif/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                    <LinkedinIcon size={24}/>
-                </a>
-            </div>
+        <button type="button" class="note" aria-label="Switch sticky note">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#ffdb92" stroke="#26152e" d="M1 1L18 9L10 11L8 19Z"/></svg>
+            <span class="note-card">
+                {STICKY_NOTES.map(({ text, lang }, i) => (
+                    <span class="note-line" lang={lang} data-active={i === 0 ? "" : undefined} aria-hidden={i !== 0 ? "true" : undefined}>{text}</span>
+                ))}
+            </span>
+        </button>
+    </div>
+    <div class="bio" id="about">
+        <h1 class="pixel-name" aria-label="Syahrul">{Array.from("Syahrul", (letter, i) => <span class={`title-char title-c${i + 2}`}>{letter}</span>)}</h1>
+        <div class="surname">Bhudi Ferdiansyah</div>
+        <p>I'm a <strong>software engineer</strong> with <strong>2+ years</strong> of experience building across web, backend, desktop, and whatever else pulls me in.</p>
+        <p>I love going down <a href="#blog">rabbit holes</a>. One minute I'm fixing a bug, the next I'm three dependencies deep, reading someone else's source code.</p>
+        <div class="links">
+            <a href="https://github.com/SyahrulBhudiF"><GithubIcon size={16}/>GitHub</a>
+            <a href="https://www.linkedin.com/in/syahrulbhudif/"><LinkedinIcon size={16}/>LinkedIn</a>
+            <a href="mailto:syahrulbhudif@ryuko.my.id"><Mail size={16}/>Email</a>
+            <a href="/assets/cv_syahrul.pdf" download="Syahrul_CV.pdf"><FileUser size={16}/>CV</a>
         </div>
     </div>
-</section>
-
+</aside>
 <script>
     const observer = new IntersectionObserver((entries) => {
         for (const entry of entries) {
             entry.target.toggleAttribute("data-paused", !entry.isIntersecting);
         }
     }, { rootMargin: "64px 0px" });
-    document.querySelectorAll(".pixel-portrait-wrap, .pixel-name").forEach((element) => observer.observe(element));
+    document.querySelectorAll(".pixel-portrait-wrap, .pixel-name, .note").forEach((element) => observer.observe(element));
+
+    const note = document.querySelector<HTMLButtonElement>(".note");
+    const card = note?.querySelector<HTMLElement>(".note-card");
+    const lines = Array.from(note?.querySelectorAll<HTMLElement>(".note-line") ?? []);
+    if (note && card && lines.length > 1) {
+        const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+        let index = 0;
+        let activeAnims: Animation[] = [];
+        let leaving: HTMLElement | null = null;
+        let timer = 0;
+
+        function settle() {
+            for (const anim of activeAnims) anim.cancel();
+            activeAnims = [];
+            if (leaving) {
+                leaving.removeAttribute("data-leaving");
+                leaving = null;
+            }
+        }
+
+        function flip() {
+            settle();
+            const prevEl = lines[index];
+            const next = (index + 1) % lines.length;
+            const nextEl = lines[next];
+            prevEl.removeAttribute("data-active");
+            prevEl.setAttribute("aria-hidden", "true");
+            nextEl.setAttribute("data-active", "");
+            nextEl.removeAttribute("aria-hidden");
+            index = next;
+            if (reducedMotion.matches) return;
+
+            leaving = prevEl;
+            prevEl.setAttribute("data-leaving", "");
+            const duration = 560;
+            const cardAnim = card.animate(
+                [
+                    { transform: "translateY(0px) scaleY(1)", easing: "cubic-bezier(0.37, 0, 0.68, 0.5)" },
+                    { transform: "translateY(-2px) scaleY(0.02)", offset: 0.5, easing: "cubic-bezier(0.32, 0.5, 0.63, 1)" },
+                    { transform: "translateY(0px) scaleY(1)" },
+                ],
+                { duration },
+            );
+            const outAnim = prevEl.animate(
+                [
+                    { opacity: 1, easing: "steps(1, end)" },
+                    { opacity: 0, offset: 0.5 },
+                    { opacity: 0 },
+                ],
+                { duration },
+            );
+            const inAnim = nextEl.animate(
+                [
+                    { opacity: 0, easing: "steps(1, end)" },
+                    { opacity: 1, offset: 0.5 },
+                    { opacity: 1 },
+                ],
+                { duration },
+            );
+            activeAnims = [cardAnim, outAnim, inAnim];
+            cardAnim.onfinish = () => {
+                prevEl.removeAttribute("data-leaving");
+                if (leaving === prevEl) leaving = null;
+                activeAnims = [];
+            };
+        }
+
+        function schedule(delay = 4400) {
+            clearTimeout(timer);
+            if (reducedMotion.matches || document.hidden) return;
+            timer = window.setTimeout(() => {
+                if (!note.hasAttribute("data-paused") && !document.hidden) flip();
+                schedule();
+            }, delay);
+        }
+
+        note.addEventListener("click", () => {
+            flip();
+            schedule();
+        });
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) clearTimeout(timer);
+            else schedule();
+        });
+        reducedMotion.addEventListener("change", () => {
+            if (reducedMotion.matches) clearTimeout(timer);
+            else schedule();
+        });
+        schedule(4200);
+    }
 </script>
 
 <style>
-    .home-hero {
-        isolation: isolate;
-    }
-
-    .hero-shell {
-        position: relative;
-    }
-
-    .pixel-portrait-wrap {
-        --portrait-size: min(40vw, 525px);
-        position: relative;
-        isolation: isolate;
-        width: var(--portrait-size);
-        flex: 0 0 auto;
-        filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.2));
-    }
-
-    .pixel-portrait-wrap {
-        aspect-ratio: 1.42;
-    }
-
+    .bio p a { text-decoration: underline dashed #ad89cc; text-underline-offset: 4px; }
+    .bio p a:hover { color: #ffe19b; }
     .pixel-portrait-wrap[data-paused] {
         content-visibility: hidden;
     }
@@ -249,7 +323,6 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
     @keyframes dy1 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.7%); } }
     @keyframes dy2 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2%); } }
     @keyframes dy3 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.4%); } }
-    .title-c1 { --title-duration: 3.8s; --title-delay: -1.2s; --title-lift: -3px; --title-scale: 1.06; }
     .title-c2 { --title-duration: 3.1s; --title-delay: -0.4s; --title-lift: -2px; --title-scale: 1.045; }
     .title-c3 { --title-duration: 4.2s; --title-delay: -2.3s; --title-lift: -4px; --title-scale: 1.07; }
     .title-c4 { --title-duration: 3.5s; --title-delay: -1.7s; --title-lift: -2px; --title-scale: 1.05; }
@@ -257,7 +330,6 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
     .title-c6 { --title-duration: 3.3s; --title-delay: -0.9s; --title-lift: -4px; --title-scale: 1.07; }
     .title-c7 { --title-duration: 4s; --title-delay: -2.8s; --title-lift: -2px; --title-scale: 1.045; }
     .title-c8 { --title-duration: 3.7s; --title-delay: -1.9s; --title-lift: -3px; --title-scale: 1.06; }
-    .title-c9 { --title-duration: 4.3s; --title-delay: -3.5s; --title-lift: -4px; --title-scale: 1.07; }
 
     @keyframes title-breathe {
         0%, 100% { transform: translateY(0) scale(1); }
@@ -267,23 +339,9 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
     @media (prefers-reduced-motion: reduce) {
         .sq,
         .sq-image,
-        .title-char {
+        .pixel-name .title-char {
             animation: none;
         }
-    }
-
-    .pixel-name {
-        margin: 0;
-        font-family: "Silkscreen", "VT323", monospace;
-        font-size: clamp(3rem, 6vw, 5rem);
-        font-weight: 400;
-        line-height: 0.72;
-        letter-spacing: 0.055em;
-        text-transform: uppercase;
-        color: var(--accent-heading);
-        text-shadow: 7px 7px 0 rgb(45 53 83 / 0.55);
-        white-space: nowrap;
-        transform: none;
     }
 
     .title-char {
@@ -294,110 +352,4 @@ const particleTiles = particles.map(([x, y, size, dx, lift, period], index) => (
         will-change: transform;
     }
 
-    .pixel-bracket {
-        color: #fff;
-        letter-spacing: 0;
-        margin-inline: 0.02em;
-        text-shadow: 5px 5px 0 var(--accent-heading), 8px 8px 0 rgb(45 53 83 / 0.45);
-    }
-
-    .real-name {
-        margin-top: 1rem;
-        font-size: clamp(1.75rem, 2.6vw, 2.5rem);
-        font-weight: 400;
-        line-height: 1;
-        letter-spacing: 0.16em;
-        color: #fff;
-        white-space: nowrap;
-    }
-
-    .role-line {
-        margin-top: 1rem;
-        font-size: clamp(1.125rem, 1.6vw, 1.5rem);
-        line-height: 1.1;
-        text-shadow: 4px 4px 0 #6c548f;
-    }
-
-    .role-prefix {
-        flex: 0 0 auto;
-    }
-
-    .hero-socials {
-        display: flex;
-        gap: 0.9rem;
-        margin-top: 1.45rem;
-    }
-
-    .hero-socials a {
-        display: grid;
-        place-items: center;
-        width: 3rem;
-        height: 3rem;
-        color: var(--accent-soft);
-        transition: transform 180ms ease, color 180ms ease;
-    }
-
-    .hero-socials a:hover,
-    .hero-socials a:focus-visible {
-        transform: translateY(-4px);
-    }
-
-    @media (max-width: 1023px) {
-        .pixel-portrait-wrap {
-            --portrait-size: min(74vw, 480px);
-            width: var(--portrait-size);
-        }
-    }
-
-    @media (max-width: 640px) {
-        .home-hero {
-            min-height: 100svh;
-            height: 100svh;
-        }
-
-        .hero-shell {
-            justify-content: center;
-            transform: translateY(8svh);
-        }
-
-        .pixel-portrait-wrap {
-            --portrait-size: min(88vw, 520px);
-            width: var(--portrait-size);
-        }
-
-        .pixel-name {
-            font-size: clamp(1.75rem, 9.2vw, 2.55rem);
-            letter-spacing: 0;
-            text-shadow: 4px 4px 0 rgb(45 53 83 / 0.62);
-            transform: none;
-        }
-
-        .pixel-bracket {
-            text-shadow: 3px 3px 0 var(--accent-heading), 5px 5px 0 rgb(45 53 83 / 0.45);
-        }
-
-        .real-name {
-            font-size: clamp(1.15rem, 5.6vw, 1.4rem);
-            letter-spacing: 0.08em;
-            white-space: normal;
-        }
-
-        .role-line {
-            font-size: clamp(1rem, 4.8vw, 1.125rem);
-            width: 100%;
-            justify-content: center;
-            text-align: center;
-            gap: 0.6rem;
-        }
-
-        .hero-socials {
-            gap: 0.65rem;
-            margin-top: 1.1rem;
-        }
-
-        .hero-socials a {
-            width: 2.65rem;
-            height: 2.65rem;
-        }
-    }
 </style>

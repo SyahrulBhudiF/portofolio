@@ -1,0 +1,28 @@
+---
+title: Why the pixels drifted in Firefox
+description: Two squares, the same animation, and two different ideas of where the center was.
+date: 2026-12-20
+draft: true
+---
+
+Look at the little squares around the portrait on the homepage. Each one is drawn twice. One square cuts a window into the image. The other draws a purple outline around that window.
+
+In Firefox, the image could slip past the outline. Both squares followed the same keyframes. So why did they end up in different places?
+
+## A tiny scale change can move a pixel a long way
+
+Take a square centered at x = 700. Scale it by 1.05 around its own center and the center stays at 700. Scale it around zero and the center moves to 735. That's a 35-unit gap from a five percent change.
+
+The tricky part was getting the rectangle inside the SVG mask and the visible outline to agree on the origin. Relying on `transform-box: fill-box` inside the mask didn't work consistently in Firefox.
+
+## Move the coordinate system instead
+
+Give each particle a group, move the group to the particle's position, then draw the square around zero. Here's a 20-unit square at (700, 180):
+
+```xml
+<g transform="translate(700 180)">
+  <rect class="particle" x="-10" y="-10" width="20" height="20" />
+</g>
+```
+
+The group handles placement. The animation scales the rectangle around `0 0`. Now the window and its outline share the same pivot, even when the square sits near the edge of the portrait.

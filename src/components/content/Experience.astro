@@ -1,70 +1,116 @@
 ---
-import { getCollection } from "astro:content";
-import ExperienceCard from "../ExperienceCard";
-import ExperienceExplorer from "../ExperienceExplorer";
+import { type CollectionEntry, getCollection } from "astro:content";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import InlineText from "../ui/InlineText";
 
-const workExperiences = (await getCollection("experiences")).sort(
-  (a, b) => a.data.order - b.data.order,
-);
-const educationExperiences = (await getCollection("education")).sort(
-  (a, b) => a.data.order - b.data.order,
-);
-const groups = [
-  {
-    label: "Work Experience",
-    items: workExperiences.map(({ data }) => ({
-      title: data.company,
-      subtitle: data.position,
-      duration: data.duration,
-      location: data.location,
-      description: data.description,
-      tags: data.tags,
-      skills: data.technologies,
-    })),
-  },
-  {
-    label: "Education",
-    items: educationExperiences.map(({ data }) => ({
-      title: data.institution,
-      subtitle: data.degree,
-      duration: data.duration,
-      location: data.location,
-      description: data.description,
-      tags: data.tags,
-      skills: data.achievements,
-    })),
-  },
-];
+interface Props {
+  item: CollectionEntry<"experiences" | "education">["data"];
+}
+const SLUG_ALIASES: Record<string, string> = {
+  "node.js": "nodejs",
+  "express.js": "express",
+  "electron.js": "electron",
+  reactjs: "react",
+};
+const EXTRA_DOCS: Record<string, string> = {
+  nginx: "https://nginx.org/en/docs/",
+  frankenphp: "https://frankenphp.dev/docs/",
+  nextcloud: "https://docs.nextcloud.com/",
+  microsoftclarify: "https://learn.microsoft.com/en-us/clarity/",
+  mouseflow: "https://help.mouseflow.com/",
+  osrm: "https://project-osrm.org/docs/v5.24.0/api/",
+};
+function normalizeSlug(name: string) {
+  const key = name.toLowerCase().replace(/\s+/g, "");
+  return SLUG_ALIASES[key] ?? key;
+}
+
+const stackUrls = new Map<string, string>(Object.entries(EXTRA_DOCS));
+for (const group of await getCollection("techstack")) {
+  for (const tool of group.data.items) {
+    stackUrls.set(normalizeSlug(tool.name), tool.url);
+  }
+}
+
+function techMeta(name: string) {
+  const slug = normalizeSlug(name);
+  const icon = existsSync(join(process.cwd(), "public/assets/icon", `${slug}.svg`))
+    ? `/assets/icon/${slug}.svg`
+    : null;
+  return { name, icon, url: stackUrls.get(slug) };
+}
+
+const { item } = Astro.props;
+const isWork = "company" in item;
+const [title, subtitle] = isWork ? [item.company, item.position] : [item.institution, item.degree];
+const techs = isWork ? item.technologies.map(techMeta) : [];
+const achievements = isWork ? [] : item.achievements;
 ---
-
-<section
-    class="text-white w-full h-fit flex flex-col items-center justify-start relative z-10 px-16 pt-20 pb-20 max-md:px-4 max-md:pt-14 max-md:pb-14"
-    id="experience"
->
-  <div class="flex w-full max-w-6xl flex-col items-start gap-16 max-md:gap-12">
-    <div class="flex w-full flex-col items-start gap-8">
-    <h2 class="section-title">
-        Experience
-    </h2>
-    <div class="w-full z-20">
-        <ExperienceExplorer groups={groups} client:visible={{ rootMargin: "600px" }} />
-        <div class="lg:hidden">
-          {groups.map((group, groupIndex) => (
-            <div class="mb-8 last:mb-0">
-              <h3 class="text-retro text-3xl leading-none text-purple-200 mb-4">{group.label}</h3>
-              <div class="pixel-timeline relative flex flex-col gap-4 pl-8">
-                <span class="pixel-timeline-rail" aria-hidden="true" />
-                {group.items.map((item, index) => (
-                  <div class="relative">
-                    <span aria-hidden="true" class:list={["pixel-timeline-node", { "pixel-timeline-node-current": index === 0 }]} />
-                    <ExperienceCard {...item} defaultOpen={groupIndex === 0 && index === 0} client:visible={{ rootMargin: "600px" }} />
-                  </div>
-                ))}
-              </div>
+<details>
+    <summary>
+        <span>{title}<small>{subtitle} · {item.location}</small></span>
+        <small>{item.duration.replace("March", "Mar").replace("Des", "Dec").replace(" - ", " – ")}</small>
+    </summary>
+    <article>
+        {item.tags.length > 0 && (
+            <div class="exp-tags">{item.tags.map((tag) => <span>{tag}</span>)}</div>
+        )}
+        <ul>{item.description.map(text => <li><InlineText text={text}/></li>)}</ul>
+        {techs.length > 0 && (
+            <div class="tools exp-stack">
+                {techs.map(({ name, icon, url }) =>
+                    url ? (
+                        <a href={url} target="_blank" rel="noopener noreferrer">
+                            {icon && <img src={icon} loading="lazy" decoding="async" aria-hidden="true" alt={name}/>}
+                            {name}
+                        </a>
+                    ) : (
+                        <span class="exp-tech">
+                            {icon && <img src={icon} loading="lazy" decoding="async" aria-hidden="true" alt={name}/>}
+                            {name}
+                        </span>
+                    ),
+                )}
             </div>
-          ))}
-        </div>
-    </div>
-    </div>
-  </div>
-</section>
+        )}
+        {achievements.length > 0 && <p>{achievements.join(" / ")}</p>}
+    </article>
+</details>
+
+<style>
+    .exp-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+    .exp-tags span {
+        font: 17px/1 "VT323", monospace;
+        color: var(--purple);
+        background: #efe3ff;
+        border: 1px solid #c9b5de;
+        padding: 2px 8px;
+    }
+    .exp-stack {
+        gap: 8px 16px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px dashed var(--line);
+    }
+    .exp-stack a,
+    .exp-tech {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin: 0;
+        padding: 3px 0;
+        color: inherit;
+        text-decoration: none;
+        font-size: 12px;
+    }
+    .exp-stack img {
+        width: 18px;
+        height: 18px;
+    }
+</style>

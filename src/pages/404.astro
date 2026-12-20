@@ -1,0 +1,73 @@
+---
+import PixelParallaxScene from "@/components/PixelParallaxScene.astro";
+import Usagi from "@/components/Usagi.astro";
+import Layout from "@/layouts/Layout.astro";
+
+Astro.response.status = 404;
+---
+<Layout title="404 · Page not found – Syahrul" description="This page doesn't exist. Head back to Syahrul's portfolio." noindex>
+    <main id="home">
+        <PixelParallaxScene/>
+        <div class="lost">
+            <h1 aria-label="404">
+                4<span>0<Usagi/></span>4
+                <svg class="oops" viewBox="0 0 106 50" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M42 11c-9-4-13 15-5 13 6-1 9-16 3-14-2 2 3 6 10 3m4-3c-8-2-12 16-4 13 7-3 8-15 3-13-1 3 3 6 10 2m1-3-7 24m5-15c9-17 17-8 8 1-4 4-10 5-9 1m23-11c-3-2-11 2-6 6l4 3c4 4-9 7-8 3m20-17-5 13m-1 5-.3 1"/>
+                    <path d="M31 29Q56 23 91 28M24 16Q3 19 12 44M4 38l9 7 3-11"/>
+                </svg>
+            </h1>
+            <h2>Wrong rabbit hole.</h2>
+            <p>There’s no page here. Just us.</p>
+            <a href="/">← Take me home</a>
+        </div>
+    </main>
+</Layout>
+
+<style>
+    main {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template-columns: 1fr;
+        place-items: center;
+        max-width: none;
+        min-height: 100svh;
+        padding: 88px 16px;
+        color: #fff4db;
+        text-align: center;
+    }
+    main :global([data-layer="moon"] img) { width: clamp(58px, 11vw, 150px); top: 7%; }
+    main :global(.mountain-image) { min-width: 115svh; }
+    .lost { text-shadow: 1px 2px #19122c, 0 0 10px #19122c; }
+    h1 {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        width: fit-content;
+        margin: 0 auto;
+        font-size: min(25vw, 21svh, 174px);
+        line-height: 1;
+        letter-spacing: 0;
+        text-shadow: .04em .05em #624380;
+    }
+    h1 span { position: relative; }
+    h1 :global(picture) { position: absolute; width: 72%; left: 14%; bottom: 5%; }
+    .oops { position: absolute; left: 51%; bottom: 86%; width: 34%; color: #ffe19b; transform: rotate(-9deg); }
+    h2 { margin-top: 16px; font-size: clamp(32px, 5vw, 56px); }
+    p { font-size: clamp(12px, 1.3vw, 16px); margin: 10px 0 28px; }
+    a {
+        display: inline-block;
+        padding: 10px 22px;
+        background: #ffdb86;
+        color: #291639;
+        text-shadow: none;
+        box-shadow: 4px 4px #140d24;
+        font: 24px "VT323", monospace;
+        transform: rotate(-2deg);
+    }
+    a:is(:hover, :focus-visible) { background: var(--paper); }
+    @media (prefers-reduced-motion: no-preference) {
+        a { transition: transform 200ms ease-out; }
+        a:is(:hover, :focus-visible) { transform: translateY(-3px) rotate(1deg); }
+    }
+</style>

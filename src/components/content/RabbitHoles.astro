@@ -1,0 +1,28 @@
+---
+import Usagi from "@/components/Usagi.astro";
+import { getPosts, postDate } from "@/lib/blog";
+
+const posts = await getPosts();
+---
+<section id="blog">
+    <div class="heading"><h2>Rabbit Holes</h2></div>
+    {posts.length === 0 ? (
+        <div class="empty">
+            <div class="mx-auto mb-4 w-24"><Usagi/></div>
+            <p>Still down the first rabbit hole.</p>
+            <small>No posts yet. I'll post it later.</small>
+        </div>
+    ) : posts.map(({id, data}) => (
+        <a class="entry" href={`/blog/${id}/`} data-astro-prefetch="hover">
+            <small>{data.draft && "Draft · "}<time datetime={data.date.toISOString()}>{postDate.format(data.date)}</time></small>
+            <h3>{data.title} ↗</h3>
+            <p>{data.description}</p>
+        </a>
+    ))}
+</section>
+<style>
+    .empty { text-align: center; padding: 56px 0 68px; }
+    .empty p, h3 { font: 27px/1.1 "VT323", monospace; margin-block: 6px; }
+    .entry { display: block; padding: 18px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    .entry:hover h3 { color: var(--purple); text-decoration: underline; }
+</style>
