@@ -60,7 +60,7 @@ const pages = Object.entries(tabs).map(([id, label]) => ({
             if (!link.hasAttribute("aria-current") || location.pathname !== "/") return;
             event.preventDefault();
             const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-            window.scrollTo({ top: 0, behavior });
+            nav.closest(".book")?.scrollIntoView({ behavior });
         });
     }
     function focusCurrent() {

@@ -42,7 +42,7 @@ const mountains = [
 ];
 ---
 
-<div class="absolute inset-0 -z-1 overflow-hidden pointer-events-none" aria-hidden="true" data-pixel-scene>
+<div class="absolute inset-0 -z-1 pointer-events-none" aria-hidden="true" data-pixel-scene>
   <div class="absolute inset-0 bg-[linear-gradient(180deg,#0b070f_0%,#1b1024_62%,var(--surface-base)_100%)]"></div>
   <div class="absolute inset-0 bg-center bg-cover bg-no-repeat opacity-90" style={`background-image:url(${stars.src})`}></div>
   <div class="stars-secondary absolute inset-0" style={`background-image:url(${stars2.src})`}></div>
@@ -63,7 +63,7 @@ const mountains = [
   ))}
 
   {mountains.map((mountain, index) => (
-    <div class="mountain-layer absolute inset-0 overflow-hidden will-change-transform" style={`z-index:${5 + index}`} data-speed={mountain.speed} data-layer="mountain">
+    <div class="mountain-layer absolute inset-0 will-change-transform" style={`z-index:${5 + index}`} data-speed={mountain.speed} data-layer="mountain">
       <Image class="mountain-image absolute bottom-0 left-1/2 max-w-none -translate-x-1/2 image-rendering-crisp" src={mountain.image} width={mountain.image.width} height={mountain.image.height} format="png" quality={100} alt="" />
     </div>
   ))}
@@ -109,7 +109,20 @@ const mountains = [
 </script>
 
 <style>
-  [data-pixel-scene] { container-type: inline-size; }
+  [data-pixel-scene] {
+    container-type: inline-size;
+    /* Keep the rear layers inside the foreground's pixel-rounded edge. */
+    clip-path: inset(0 0 calc(2px - 10%));
+  }
+  [data-pixel-scene]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -10%;
+    z-index: 9;
+    height: clamp(12px, 3cqw, 20px);
+    background: linear-gradient(transparent, var(--surface-base) calc(100% - 2px));
+  }
+  .mountain-layer { translate: 0 10%; }
   .image-rendering-crisp { image-rendering: crisp-edges; }
   .stars-secondary {
     background-size: 100% 100%;

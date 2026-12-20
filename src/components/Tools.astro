@@ -1,4 +1,6 @@
 ---
+import Amp from "@/assets/amp.svg";
+
 interface Props {
   items: { name: string; url: string }[];
 }
@@ -7,7 +9,12 @@ const { items } = Astro.props;
 <div class="tools">
     {items.map(({name, url}) => (
         <a href={url}>
-            <img src={`/assets/icon/${name.toLowerCase().replace(/\s+/g, "")}.svg`} loading="lazy" decoding="async" aria-hidden="true" alt={name}/>{name}
+            {name === "Amp" ? (
+                <Amp aria-hidden="true" />
+            ) : (
+                <img src={`/assets/icon/${name.toLowerCase().replace(/\s+/g, "")}.svg`} loading="lazy" decoding="async" aria-hidden="true" alt={name}/>
+            )}
+            {name}
         </a>
     ))}
 </div>

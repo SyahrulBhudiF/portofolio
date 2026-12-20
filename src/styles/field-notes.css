@@ -173,7 +173,7 @@ aside {
   align-self: start;
   min-height: 100svh;
   color: #fff7f1;
-  background: #211735;
+  background: var(--surface-base);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -183,7 +183,7 @@ aside {
   isolation: isolate;
   height: clamp(285px, 44svh, 520px);
   flex: 1 0 auto;
-  overflow: hidden;
+  overflow-x: clip;
 }
 .pixel-portrait-wrap {
   position: absolute;
@@ -194,22 +194,11 @@ aside {
 }
 .bio {
   position: relative;
-  margin-top: -3px;
-  background: #211735;
-  padding: 0 8% 28px;
+  padding: 25px 8% 0;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-}
-.bio:before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  height: 28px;
-  left: 0;
-  right: 0;
-  background: linear-gradient(transparent, #211735);
 }
 h1 {
   font: clamp(40px, 6.25vw, 98px)/0.97 "Silkscreen", monospace;
@@ -470,7 +459,7 @@ h2 {
   .nav a,
   .cover,
   .links svg,
-  .tools img,
+  .tools :is(img, svg),
   .feed::after,
   summary::after,
   .gallery-shot img {
@@ -706,7 +695,7 @@ article ul {
   padding: 5px 0;
   font-size: 13px;
 }
-.tools img {
+.tools :is(img, svg) {
   width: 21px;
   height: 21px;
 }
@@ -764,14 +753,22 @@ footer i {
 }
 @media (max-height: 580px) {
   aside { position: relative; }
+  .bio { padding-bottom: 24px; }
 }
 @media (max-width: 800px) {
   html:has(aside + .book) {
     background: #19122c;
     scrollbar-gutter: auto;
   }
+  .directory {
+    --nav-height: 60px;
+    min-height: 100dvh;
+  }
   .directory section {
-    scroll-margin-top: 76px;
+    scroll-margin-top: var(--nav-height);
+  }
+  .directory .nav {
+    min-height: var(--nav-height);
   }
   main {
     display: block;
@@ -790,7 +787,7 @@ footer i {
     height: 82%;
   }
   .bio {
-    padding: 0 5% 24px;
+    padding: clamp(21px, 5.9vw, 33px) 5% 24px;
   }
   .bio p {
     max-width: none;
@@ -811,8 +808,10 @@ footer i {
     font-size: 23px;
   }
   .book {
-    min-height: auto;
     padding: 0 5% 20px;
+  }
+  .book:not(.directory) {
+    min-height: auto;
   }
   .book:before {
     width: auto;
@@ -828,6 +827,7 @@ footer i {
   }
   .nav a {
     font-size: clamp(16px, 4.6vw, 22px);
+    align-content: center;
   }
   .heading {
     margin: 20px 0 12px;
