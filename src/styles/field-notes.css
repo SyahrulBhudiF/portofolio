@@ -2,32 +2,47 @@
   @view-transition {
     navigation: auto;
   }
-  .cover, .print {
-    view-transition-name: var(--photo);
-  }
-  .book {
-    view-transition-name: notebook;
-  }
-  ::view-transition-group(*) {
-    animation-duration: 420ms;
-    animation-timing-function: cubic-bezier(.22,.8,.25,1);
-    z-index: 2;
+  ::view-transition {
+    background: #19122c;
   }
   ::view-transition-group(root) {
-    animation-duration: 320ms;
+    animation-duration: 340ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 0;
   }
+  ::view-transition-old(root) {
+    animation: vt-fade-out 260ms ease-out both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html[data-vt="project"] .book,
+  html[data-vt="blog"] .book {
+    view-transition-name: notebook;
+  }
+  html[data-vt="blog"] aside,
+  html[data-vt="blog-scrolled"] aside {
+    view-transition-name: sidebar;
+  }
+  html[data-vt="blog-scrolled"] .directory.book {
+    view-transition-name: notebook-enter;
+  }
+  ::view-transition-group(project-photo) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.25, 1);
+    z-index: 3;
+  }
+  ::view-transition-old(project-photo),
+  ::view-transition-new(project-photo) {
+    height: 100%;
+    object-fit: fill;
+  }
   ::view-transition-group(notebook) {
-    animation-duration: 400ms;
+    animation-duration: 380ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     overflow: clip;
     background: var(--paper);
-    z-index: 1;
-  }
-  ::view-transition-old(*), ::view-transition-new(*) {
-    height: 100%;
-    object-fit: fill;
+    z-index: 2;
   }
   ::view-transition-old(notebook),
   ::view-transition-new(notebook) {
@@ -37,18 +52,66 @@
     object-position: top center;
   }
   ::view-transition-old(notebook) {
-    animation: fade-out-quick 150ms ease-out both;
+    animation: vt-fade-out 220ms ease-out both;
   }
   ::view-transition-new(notebook) {
-    animation: fade-in-settled 240ms 140ms ease-out both;
+    animation: vt-fade-in 280ms 40ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-group(sidebar) {
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 1;
+  }
+  ::view-transition-old(sidebar):only-child {
+    animation: vt-sidebar-out 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-new(sidebar):only-child {
+    animation: vt-sidebar-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-group(notebook-enter) {
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 2;
+  }
+  ::view-transition-new(notebook-enter):only-child {
+    animation: vt-sheet-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
-@keyframes fade-out-quick {
+@keyframes vt-fade-out {
   to { opacity: 0; }
 }
-@keyframes fade-in-settled {
+@keyframes vt-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes vt-sidebar-out {
+  to {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes vt-sidebar-in {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes vt-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+html {
+  background: #19122c;
 }
 html:has(.book) {
   scroll-behavior: auto;
@@ -66,7 +129,13 @@ html:has(aside + .book) {
   padding-bottom: 26px;
 }
 .directory section:target,
-.directory:not(:has(section:target)) #index {
+html:not([data-tab]) .directory:not(:has(section:target)) #index,
+html[data-tab="index"] .directory:not(:has(section:target)) #index,
+html[data-tab="projects"] .directory:not(:has(section:target)) #projects,
+html[data-tab="experience"] .directory:not(:has(section:target)) #experience,
+html[data-tab="open-source"] .directory:not(:has(section:target)) #open-source,
+html[data-tab="stack"] .directory:not(:has(section:target)) #stack,
+html[data-tab="blog"] .directory:not(:has(section:target)) #blog {
   display: block;
 }
 :root {
@@ -148,6 +217,9 @@ h1 {
   letter-spacing: -0.065em;
   color: #dcbaff;
   text-shadow: 4px 5px #624380;
+}
+aside h1 {
+  text-transform: uppercase;
 }
 .surname {
   font: clamp(24px, 2.5vw, 40px) "VT323", monospace;
@@ -320,7 +392,14 @@ h1 {
   outline: 2px solid #d08431;
   outline-offset: 3px;
 }
-.nav a[aria-current] {
+.nav a[aria-current],
+html:not([data-tab]) .directory:not(:has(.nav a[aria-current])) .nav a[href="/#index"],
+html[data-tab="index"] .directory:not(:has(.nav a[aria-current])) .nav a[href="/#index"],
+html[data-tab="projects"] .directory:not(:has(.nav a[aria-current])) .nav a[href="/#projects"],
+html[data-tab="experience"] .directory:not(:has(.nav a[aria-current])) .nav a[href="/#experience"],
+html[data-tab="open-source"] .directory:not(:has(.nav a[aria-current])) .nav a[href="/#open-source"],
+html[data-tab="stack"] .directory:not(:has(.nav a[aria-current])) .nav a[href="/#stack"],
+html[data-tab="blog"] .directory:not(:has(.nav a[aria-current])) .nav a[href="/#blog"] {
   background: #382451;
   color: #fff4db;
 }

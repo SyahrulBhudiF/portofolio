@@ -18,6 +18,7 @@ const pages = Object.entries(tabs).map(([id, label]) => ({
     <nav class="nav" id="portfolio" aria-label="Portfolio">
         {pages.map(({id, label, href}) => (
             <a href={href}
+               data-astro-prefetch={current ? "hover" : undefined}
                aria-current={current === id ? "location" : undefined}>{label}</a>
         ))}
     </nav>

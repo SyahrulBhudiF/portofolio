@@ -2,6 +2,7 @@
 import "@/styles/globals.css";
 import "@fontsource/silkscreen/400.css";
 import "@fontsource/silkscreen/700.css";
+import silkscreenLatin from "@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2?url";
 import "@fontsource/space-mono/400.css";
 import "@fontsource/space-mono/700.css";
 import "@fontsource/vt323/400.css";
@@ -31,6 +32,7 @@ const ogImage = new URL("/og-image.png", Astro.site);
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preload" as="font" type="font/woff2" href={silkscreenLatin} crossorigin/>
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
@@ -62,6 +64,75 @@ const ogImage = new URL("/og-image.png", Astro.site);
       if (document.referrer.startsWith(location.origin + "/") || performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
         document.documentElement.dataset.returning = "";
       }
+
+      // Resolve the initial homepage tab synchronously before <body> streams so
+      // navigating from /blog/ to /#projects never flashes #index for a frame.
+      if (location.pathname === "/" || location.pathname === "/index.html") {
+        const tab = location.hash.slice(1);
+        if (/^(index|projects|experience|open-source|stack|blog)$/.test(tab)) {
+          document.documentElement.dataset.tab = tab;
+        }
+      }
+
+      // Tailor MPA view transitions by route pair:
+      // - Home <-> Project: morph the single clicked cover + keep the notebook in place.
+      // - Home <-> Blog: glide the notebook & sidebar smoothly (without a vertical jump when scrolled).
+      const setupViewTransition = (vt, activation, phase) => {
+        if (!vt || !activation?.from?.url || !activation?.entry?.url) return;
+        const fromPath = new URL(activation.from.url).pathname;
+        const toPath = new URL(activation.entry.url).pathname;
+        const projectSlug = (path) => /^\/projects\/([^/]+)\/?$/.exec(path)?.[1] ?? null;
+        const isBlog = (path) => /^\/blog\/[^/]+\/?$/.test(path);
+        const isHome = (path) => path === "/" || path === "/index.html";
+        const fromProject = projectSlug(fromPath);
+        const toProject = projectSlug(toPath);
+        const isProjectSwap =
+          (fromProject && (isHome(toPath) || toProject)) ||
+          (toProject && (isHome(fromPath) || fromProject));
+        const isBlogSwap = isBlog(fromPath) || isBlog(toPath);
+
+        let photoEl = null;
+        if (isProjectSwap) {
+          document.documentElement.dataset.vt = "project";
+          const sharedSlug =
+            (fromProject && isHome(toPath) && fromProject) ||
+            (toProject && isHome(fromPath) && toProject) ||
+            null;
+          if (sharedSlug) {
+            for (const el of document.querySelectorAll(`[data-project="${CSS.escape(sharedSlug)}"]`)) {
+              if (el instanceof HTMLElement && el.offsetParent !== null) {
+                el.style.viewTransitionName = "project-photo";
+                photoEl = el;
+                break;
+              }
+            }
+          }
+        } else if (isBlogSwap) {
+          let scrolled = false;
+          if (phase === "swap") {
+            scrolled = window.scrollY > 40;
+            try {
+              if (scrolled) sessionStorage.setItem("vt-scrolled", "1");
+              else sessionStorage.removeItem("vt-scrolled");
+            } catch { /* ignore storage errors */ }
+          } else {
+            try {
+              scrolled = sessionStorage.getItem("vt-scrolled") === "1";
+              sessionStorage.removeItem("vt-scrolled");
+            } catch { /* ignore storage errors */ }
+          }
+          document.documentElement.dataset.vt = scrolled ? "blog-scrolled" : "blog";
+        } else {
+          return;
+        }
+
+        vt.finished.finally(() => {
+          delete document.documentElement.dataset.vt;
+          if (photoEl) photoEl.style.viewTransitionName = "";
+        });
+      };
+      window.addEventListener("pageswap", (event) => setupViewTransition(event.viewTransition, event.activation, "swap"));
+      window.addEventListener("pagereveal", (event) => setupViewTransition(event.viewTransition, window.navigation?.activation, "reveal"));
     </script>
     {import.meta.env.DEV && (
       <script>

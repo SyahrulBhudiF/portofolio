@@ -61,7 +61,7 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
                 <div class="covers">
                     {featured.map(({project: {id, data}, image, label}) => (
                         <a class="project" href={`/projects/${data.slug ?? id}/`} data-astro-prefetch="hover">
-                            <div class="cover" style={`--photo: photo-${id}`}><img alt="" src={image.src} srcset={image.srcSet} sizes={image.srcSet && "(max-width: 800px) 26vw, min(15vw, 240px)"}/></div>
+                            <div class="cover" data-project={data.slug ?? id}><img alt="" src={image.src} srcset={image.srcSet} sizes={image.srcSet && "(max-width: 800px) 26vw, min(15vw, 240px)"}/></div>
                             <b>{data.title} ↗</b><small>{label}</small>
                         </a>
                     ))}
@@ -83,7 +83,7 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
                         const image = data.hasImage && (featured.find(item => item.project.id === id)?.image ?? projectImage(`/assets/projects/${id}/${file}`));
                         return (
                             <a class="project" href={`/projects/${data.slug ?? id}/`} data-astro-prefetch="hover">
-                                <div class="cover" style={image ? `--photo: photo-${id}` : undefined}>
+                                <div class="cover" data-project={image ? (data.slug ?? id) : undefined}>
                                     <div class="bar">
                                         <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" shape-rendering="crispEdges">
                                             <path fill="currentColor" d="M0 1h7v2h9v10H0z"/>
@@ -127,7 +127,11 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
     </main>
     <script>
         const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".nav a"));
+        const validTabs = new Set(["index", "projects", "experience", "open-source", "stack", "blog"]);
         function markCurrent() {
+            const tab = location.hash.slice(1);
+            if (validTabs.has(tab)) document.documentElement.dataset.tab = tab;
+            else delete document.documentElement.dataset.tab;
             const current = links.find(link => link.hash === location.hash) ?? links[0];
             for (const link of links) {
                 if (link === current) link.setAttribute("aria-current", "location");

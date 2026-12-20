@@ -76,7 +76,7 @@ const sourceLinks = [
                 <PixelParallaxScene/>
                 <a href="/#projects" class="back">← All projects</a>
                 {cover && (
-                    <a class="print" style={`--photo: photo-${project.id}`} href={cover.src} target="_blank" rel="noopener" aria-label={`Open full-size ${data.title} cover`}>
+                    <a class="print" data-project={projectSlug(project)} href={cover.src} target="_blank" rel="noopener" aria-label={`Open full-size ${data.title} cover`}>
                         <img src={cover.src} srcset={cover.srcSet} sizes={cover.srcSet && "(max-width: 800px) 70vw, min(30vw, 480px)"}
                              alt={`${data.title} cover`} fetchpriority="high" decoding="async"/>
                     </a>
