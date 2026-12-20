@@ -52,14 +52,27 @@
 }
 html:has(.book) {
   scroll-behavior: auto;
+  scrollbar-color: #624380 #19122c;
+  scrollbar-width: thin;
+}
+html:has(aside + .book) {
+  background: var(--paper);
+  scrollbar-gutter: stable;
+  scrollbar-color: #9e87b5 var(--paper);
 }
 .directory section {
   display: none;
   scroll-margin-top: 100px;
+  padding-bottom: 26px;
 }
 .directory section:target,
 .directory:not(:has(section:target)) #index {
   display: block;
+}
+:root {
+  --purple: #6436a2;
+  --paper: #faf5ea;
+  --line: #cec4c6;
 }
 body {
   background: #19122c;
@@ -67,9 +80,6 @@ body {
   font:
     14px/1.55 "Space Mono",
     monospace;
-  --purple: #6436a2;
-  --paper: #faf5ea;
-  --line: #cec4c6;
 }
 a,
 summary {
@@ -242,6 +252,8 @@ h1 {
   min-height: 100svh;
   padding: 0 6% 18px;
   position: relative;
+  display: flex;
+  flex-direction: column;
 }
 .book:before {
   position: absolute;
@@ -262,6 +274,27 @@ h1 {
   display: flex;
   border-bottom: 2px solid #39274c;
   gap: 4px;
+}
+@keyframes nav-shadow {
+  to { opacity: 1; }
+}
+@supports (animation-timeline: scroll()) {
+  .nav::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 14px;
+    pointer-events: none;
+    background: linear-gradient(#24193224, transparent);
+    opacity: 0;
+    animation-name: nav-shadow;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+    animation-range: 0px 28px;
+  }
 }
 .nav a {
   text-align: center;
@@ -602,7 +635,7 @@ article ul {
   background: #ffdc87;
 }
 footer {
-  margin-top: 26px;
+  margin-top: auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -650,10 +683,14 @@ footer i {
     max-height: 400px;
   }
 }
-@media (max-height: 720px) {
+@media (max-height: 580px) {
   aside { position: relative; }
 }
 @media (max-width: 800px) {
+  html:has(aside + .book) {
+    background: #19122c;
+    scrollbar-gutter: auto;
+  }
   .directory section {
     scroll-margin-top: 76px;
   }
@@ -695,6 +732,7 @@ footer i {
     font-size: 23px;
   }
   .book {
+    min-height: auto;
     padding: 0 5% 20px;
   }
   .book:before {

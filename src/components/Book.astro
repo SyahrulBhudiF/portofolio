@@ -54,6 +54,14 @@ const pages = Object.entries(tabs).map(([id, label]) => ({
     trigger.hidden = false;
     trigger.onclick = () => help.showModal();
     for (const jump of help.querySelectorAll("a")) jump.onclick = () => help.close();
+    for (const link of links) {
+        link.addEventListener("click", event => {
+            if (!link.hasAttribute("aria-current") || location.pathname !== "/") return;
+            event.preventDefault();
+            const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+            window.scrollTo({ top: 0, behavior });
+        });
+    }
     function focusCurrent() {
         nav.querySelector<HTMLElement>("[aria-current]")?.focus();
     }
