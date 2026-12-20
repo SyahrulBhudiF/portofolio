@@ -85,8 +85,7 @@ summary:focus-visible {
 }
 main {
   display: grid;
-  grid-template-columns: 42% 58%;
-  max-width: 1650px;
+  grid-template-columns: clamp(320px, 42%, 720px) 1fr;
   margin: auto;
 }
 aside {
@@ -771,7 +770,7 @@ footer i {
 
 @media (min-width: 801px) {
   .pixel-portrait-wrap {
-    max-height: 30vw;
+    max-height: min(30vw, 480px);
     top: 53%;
     transform: translateY(-50%);
   }
