@@ -57,8 +57,7 @@ const mountains = [
       style={`z-index:${index < 8 ? 1 : 7};--x:${cloud.x};--y:${cloud.y};--cloud-scale:${cloud.scale};--cloud-size:${index >= 8 ? 0.72 : 1};--cloud-opacity:${cloud.opacity};--cloud-duration:${68 - index * 2}s;--cloud-delay:${index * -1.5}s`}
       data-layer={index >= 8 ? "near" : "cloud"}
     >
-      <Image class="cloud-image absolute left-[calc(50%+var(--x)*50%)] top-[calc(50%-var(--y)*50%)] max-w-none -translate-x-1/2 -translate-y-1/2 image-rendering-crisp" src={cloud.image} width={cloud.image.width} height={cloud.image.height} alt="" />
-      <Image class="cloud-image cloud-copy absolute left-[calc(50%+var(--x)*50%)] top-[calc(50%-var(--y)*50%)] max-w-none -translate-x-1/2 -translate-y-1/2 image-rendering-crisp" src={cloud.image} width={cloud.image.width} height={cloud.image.height} alt="" />
+      <Image class="cloud-image absolute left-0 top-[calc(50%-var(--y)*50%)] max-w-none -translate-y-1/2 image-rendering-crisp" src={cloud.image} width={cloud.image.width} height={cloud.image.height} loading="eager" alt="" />
     </div>
   ))}
 
@@ -132,12 +131,13 @@ const mountains = [
   }
   .cloud-image {
     --cloud-base: 0.055;
-    width: calc(4 * var(--cloud-scale) * var(--cloud-base) * var(--cloud-size) * 100cqw);
+    --width: calc(4 * var(--cloud-scale) * var(--cloud-base) * var(--cloud-size));
+    width: calc(var(--width) * 100cqw);
     opacity: var(--cloud-opacity);
-    animation: cloud-drift var(--cloud-duration) linear infinite;
-    animation-delay: var(--cloud-delay);
+    /* Include the offscreen distance while keeping the original speed and starting center. */
+    animation: cloud-drift calc(var(--cloud-duration) * (1 + var(--width))) linear infinite;
+    animation-delay: calc(var(--cloud-delay) - var(--cloud-duration) * (1 + var(--x) + var(--width)) / 2);
   }
-  .cloud-copy { animation-name: cloud-drift-copy; }
   [data-paused] .cloud-image { animation-play-state: paused; }
   .cloud-near .cloud-image {
     top: calc(50% - (var(--y) + 0.18) * 50%);
@@ -153,12 +153,8 @@ const mountains = [
     .cloud-near .cloud-image { top: calc(50% - var(--y) * 50%); }
   }
   @keyframes cloud-drift {
-    from { transform: translateX(0); }
+    from { transform: translateX(-100%); }
     to { transform: translateX(100cqw); }
-  }
-  @keyframes cloud-drift-copy {
-    from { transform: translateX(-100cqw); }
-    to { transform: translateX(0); }
   }
   @media (max-width: 768px) {
     .cloud-image {
@@ -167,6 +163,6 @@ const mountains = [
     .cloud-near { z-index: 7 !important; --cloud-size: 0.85; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .cloud-image { animation: none; }
+    .cloud-image { animation-play-state: paused; }
   }
 </style>
