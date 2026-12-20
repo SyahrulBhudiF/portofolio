@@ -1,12 +1,53 @@
 ---
-import Project from "@/components/content/Project.astro";
-import About from "../components/content/About.astro";
-import Collaborate from "../components/content/Collaborate.astro";
+import { getCollection } from "astro:content";
+import GitHubStars from "@/components/GitHubStars";
+import { getGitHubStars } from "@/lib/github";
+import { projectImage } from "@/lib/projectImages";
 import Experience from "../components/content/Experience.astro";
 import Home from "../components/content/Home.astro";
-import OpenSource from "../components/content/OpenSource.astro";
 import SplashScreen from "../components/SplashScreen.astro";
+import InlineText from "../components/ui/InlineText";
 import Layout from "../layouts/Layout.astro";
+import "../styles/field-notes.css";
+
+const tabs = {
+  index: "Index",
+  projects: "Projects",
+  experience: "Work",
+  "open-source": "OSS",
+  stack: "Stack",
+};
+const projects = (await getCollection("projects")).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+const featured = [
+  ["kasane", "folder-browser.webp", "File sync"],
+  ["aruhi", "instagram-post.webp", "Discord bot"],
+  ["yohaku", "homepage.webp", "Browser tools"],
+].map(([id, file, label]) => {
+  const project = projects.find((project) => project.id === id);
+  if (!project) throw new Error(`Unknown featured project: ${id}`);
+  return { project, image: projectImage(`/assets/projects/${id}/${file}`), label };
+});
+const work = (await getCollection("experiences")).sort((a, b) => a.data.order - b.data.order);
+const education = (await getCollection("education")).sort((a, b) => a.data.order - b.data.order);
+const stack = (await getCollection("techstack")).sort((a, b) => a.data.order - b.data.order);
+const newest = (a: { date: Date }, b: { date: Date }) => b.date.getTime() - a.date.getTime();
+const repos = (await getCollection("contributions"))
+  .map(({ data }) => ({
+    ...data,
+    entries: data.entries.toSorted(newest),
+  }))
+  .sort((a, b) => newest(a.entries[0], b.entries[0]));
+const stars = await getGitHubStars(repos.map((repo) => repo.repository));
+const patches = repos
+  .flatMap((repo) => repo.entries.map((entry) => ({ ...entry, repo: repo.title })))
+  .sort(newest);
+const shortDate = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
 ---
 
 {/* Layout renders the whole document, so nothing may sit outside it — a wrapper
@@ -14,10 +55,93 @@ import Layout from "../layouts/Layout.astro";
     links land in the body, and the page paints unstyled first. */}
 <Layout>
     <SplashScreen/>
-    <Home/>
-    <About/>
-    <Experience/>
-    <OpenSource/>
-    <Project/>
-    <Collaborate/>
+    <main id="home">
+        <Home/>
+        <div class="book">
+            <nav class="nav" aria-label="Portfolio">
+                {Object.entries(tabs).map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+            </nav>
+            <section id="index">
+                <div class="heading"><h2>Made by me</h2><a href="#projects">All {projects.length} projects ↗</a></div>
+                <div class="covers">
+                    {featured.map(({project: {id, data}, image, label}) => (
+                        <a class="project" href={`/projects/${data.slug ?? id}/`}>
+                            <div class="cover"><img alt="" src={image.src} srcset={image.srcSet} sizes={image.srcSet && "(max-width: 800px) 26vw, min(15vw, 240px)"}/></div>
+                            <b>{data.title} ↗</b><small>{label}</small>
+                        </a>
+                    ))}
+                </div>
+                <div class="heading"><h2>Work</h2><a href="#experience">Full history ↗</a></div>
+                {work.slice(0,3).map(({data}) => <Experience item={data}/>)}
+                <div class="heading"><h2>Recent patches</h2><a href="#open-source">{patches.length} entries ↗</a></div>
+                {patches.slice(0,3).map(p => (
+                    <a class="feed" href={p.pullRequest ?? p.commit ?? p.issues[0]}>
+                        <small>{shortDate.format(p.date)}</small><b>{p.repo}</b><span>{p.title}</span>↗
+                    </a>
+                ))}
+            </section>
+            <section id="projects">
+                <div class="heading"><h2>Projects</h2></div>
+                {projects.map(({id, data}, i) => (
+                    <details>
+                        <summary><span><em>{String(i+1).padStart(2,"0")}</em>{data.title}<small>{[data.type,data.role].filter(Boolean).join(" · ")}</small></span><small>{data.date.getUTCFullYear()}</small></summary>
+                        <article>
+                            <InlineText text={data.description}/>
+                            <p>{data.stack.map(s => s.name).join(" / ")}</p>
+                            <a href={`/projects/${data.slug ?? id}/`}>View project ↗</a>
+                        </article>
+                    </details>
+                ))}
+            </section>
+            <section id="experience">
+                <div class="heading"><h2>Work experience</h2></div>
+                {work.map(({data}) => <Experience item={data}/>)}
+                <div class="heading"><h2>Education</h2></div>
+                {education.map(({data}) => <Experience item={data}/>)}
+            </section>
+            <section id="open-source">
+                <div class="heading"><h2>Open source</h2></div>
+                {repos.map(({repository,entries}) => (
+                    <details>
+                        <summary><span>{repository.split("/").slice(-2).join(" / ")}</span><small>{entries.length} {entries.length === 1 ? "entry" : "entries"}</small></summary>
+                        <article class="flex items-center"><a href={repository}>Visit repository ↗</a><GitHubStars stars={stars[repository] ?? 0}/></article>
+                        {entries.map(entry => (
+                            <article>
+                                <small>{entry.date.toISOString().slice(0,10)}</small>
+                                <b>{entry.title}</b><InlineText text={entry.description}/>
+                                {entry.highlights.length > 0 && <ul>{entry.highlights.map(text => <li><InlineText text={text}/></li>)}</ul>}
+                                <div>{[entry.pullRequest,entry.commit,...entry.issues].map(url => url && (
+                                    <a href={url}>{url === entry.commit ? `Commit ${url.split("/").pop()?.slice(0,7)}` : `#${url.split("/").pop()}`} ↗</a>
+                                ))}</div>
+                            </article>
+                        ))}
+                    </details>
+                ))}
+            </section>
+            <section id="stack">
+                {stack.map(({data}) => <>
+                    <div class="heading"><h2>{data.title}</h2></div>
+                    <div class="tools">{data.items.map(({name,url}) => (
+                        <a href={url}><img src={`/assets/icon/${name.toLowerCase()}.svg`} loading="lazy" aria-hidden="true" alt={name}/>{name}</a>
+                    ))}</div>
+                </>)}
+            </section>
+            <footer id="collaborate">
+                <span>Built with Astro, React &amp; Tailwind.<br/>Pixel art by <a href="https://nacila.itch.io/">Nacila</a>.</span>
+                <i aria-hidden="true"></i><a href="mailto:syahrulbhudif@ryuko.my.id">Get in touch ↗</a>
+            </footer>
+        </div>
+    </main>
+    <script>
+        const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".nav a"));
+        function markCurrent() {
+            const current = links.find(link => link.hash === location.hash) ?? links[0];
+            for (const link of links) {
+                if (link === current) link.setAttribute("aria-current", "location");
+                else link.removeAttribute("aria-current");
+            }
+        }
+        markCurrent();
+        window.addEventListener("hashchange", markCurrent);
+    </script>
 </Layout>

@@ -42,13 +42,13 @@ const mountains = [
 ];
 ---
 
-<div class="absolute left-0 top-0 z-0 h-screen w-full overflow-hidden pointer-events-none bg-[#0b070f]" aria-hidden="true" data-pixel-scene>
+<div class="absolute inset-0 -z-1 overflow-hidden pointer-events-none" aria-hidden="true" data-pixel-scene>
   <div class="absolute inset-0 bg-[linear-gradient(180deg,#0b070f_0%,#1b1024_62%,var(--surface-base)_100%)]"></div>
   <div class="absolute inset-0 bg-center bg-cover bg-no-repeat opacity-90" style={`background-image:url(${stars.src})`}></div>
   <div class="stars-secondary absolute inset-0" style={`background-image:url(${stars2.src})`}></div>
 
   <div class="absolute inset-0 z-2 will-change-transform" data-speed="0.18" data-layer="moon">
-    <Image class="moon-image absolute left-[78%] top-[25%] w-[20vh] max-w-none -translate-x-1/2 -translate-y-1/2 image-rendering-crisp" src={moon} width={moon.width} height={moon.height} alt="" />
+    <Image class="absolute right-[8%] top-[15%] w-[17%] image-rendering-crisp" src={moon} width={moon.width} height={moon.height} alt="" />
   </div>
 
   {clouds.map((cloud, index) => (
@@ -57,13 +57,13 @@ const mountains = [
       style={`z-index:${index < 8 ? 1 : 7};--x:${cloud.x};--y:${cloud.y};--cloud-scale:${cloud.scale};--cloud-size:${index >= 8 ? 0.72 : 1};--cloud-opacity:${cloud.opacity};--cloud-duration:${68 - index * 2}s;--cloud-delay:${index * -1.5}s`}
       data-layer={index >= 8 ? "near" : "cloud"}
     >
-      <Image class="cloud-image absolute left-[calc(50%+var(--x)*50%)] top-[calc(50%-var(--y)*50%)] w-[calc(4*var(--cloud-scale)*var(--cloud-base)*var(--cloud-size)*100vh)] max-w-none -translate-x-1/2 -translate-y-1/2 image-rendering-crisp" src={cloud.image} width={cloud.image.width} height={cloud.image.height} alt="" />
-      <Image class="cloud-image cloud-copy absolute left-[calc(50%+var(--x)*50%)] top-[calc(50%-var(--y)*50%)] w-[calc(4*var(--cloud-scale)*var(--cloud-base)*var(--cloud-size)*100vh)] max-w-none -translate-x-1/2 -translate-y-1/2 image-rendering-crisp" src={cloud.image} width={cloud.image.width} height={cloud.image.height} alt="" />
+      <Image class="cloud-image absolute left-[calc(50%+var(--x)*50%)] top-[calc(50%-var(--y)*50%)] max-w-none -translate-x-1/2 -translate-y-1/2 image-rendering-crisp" src={cloud.image} width={cloud.image.width} height={cloud.image.height} alt="" />
+      <Image class="cloud-image cloud-copy absolute left-[calc(50%+var(--x)*50%)] top-[calc(50%-var(--y)*50%)] max-w-none -translate-x-1/2 -translate-y-1/2 image-rendering-crisp" src={cloud.image} width={cloud.image.width} height={cloud.image.height} alt="" />
     </div>
   ))}
 
   {mountains.map((mountain, index) => (
-    <div class="mountain-layer absolute inset-0 h-screen w-full overflow-hidden will-change-transform" style={`z-index:${5 + index}`} data-speed={mountain.speed} data-layer="mountain">
+    <div class="mountain-layer absolute inset-0 overflow-hidden will-change-transform" style={`z-index:${5 + index}`} data-speed={mountain.speed} data-layer="mountain">
       <Image class="mountain-image absolute bottom-0 left-1/2 max-w-none -translate-x-1/2 image-rendering-crisp" src={mountain.image} width={mountain.image.width} height={mountain.image.height} format="png" quality={100} alt="" />
     </div>
   ))}
@@ -79,9 +79,8 @@ const mountains = [
 
   function updateParallax() {
     frame = 0;
-    const { scrollY, innerWidth, innerHeight } = window;
-    const mountainOffset = -scrollY * (innerWidth <= 768 ? 0.45 : 1);
-    const moonOffset = Math.min(innerHeight, Math.max(0, scrollY));
+    const moonOffset = mobile.matches ? Math.max(0, window.scrollY) : 0;
+    const mountainOffset = -moonOffset * 0.45;
     for (const { layer, speed } of layers) {
       const distance = layer.dataset.layer === "mountain"
         ? mountainOffset * speed
@@ -94,22 +93,23 @@ const mountains = [
     if (!frame) frame = requestAnimationFrame(updateParallax);
   }
 
+  const mobile = matchMedia("(max-width: 800px) and (prefers-reduced-motion: no-preference)");
+  function syncMotion() {
+    window.removeEventListener("scroll", onScroll);
+    if (mobile.matches && !scene.hasAttribute("data-paused")) {
+      window.addEventListener("scroll", onScroll, { passive: true });
+    }
+    onScroll();
+  }
+  mobile.addEventListener("change", syncMotion);
   new IntersectionObserver(([entry]) => {
     scene.toggleAttribute("data-paused", !entry.isIntersecting);
-    if (entry.isIntersecting) {
-      updateParallax();
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll);
-    } else {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
+    syncMotion();
   }).observe(scene);
 </script>
 
 <style>
+  [data-pixel-scene] { container-type: inline-size; }
   .image-rendering-crisp { image-rendering: crisp-edges; }
   .stars-secondary {
     background-size: 100% 100%;
@@ -119,7 +119,7 @@ const mountains = [
   }
   .cloud-image {
     --cloud-base: 0.055;
-    width: calc(4 * var(--cloud-scale) * var(--cloud-base) * var(--cloud-size) * 100vh) !important;
+    width: calc(4 * var(--cloud-scale) * var(--cloud-base) * var(--cloud-size) * 100cqw);
     opacity: var(--cloud-opacity);
     animation: cloud-drift var(--cloud-duration) linear infinite;
     animation-delay: var(--cloud-delay);
@@ -132,29 +132,26 @@ const mountains = [
   }
   .cloud-near { z-index: 7 !important; }
   .mountain-image {
-    width: 100vw;
+    width: 100%;
     height: auto;
     image-rendering: pixelated;
   }
   @media (max-width: 768px) {
-    .moon-image { left: 78%; top: 26%; width: 7rem; }
     .cloud-near .cloud-image { top: calc(50% - var(--y) * 50%); }
   }
   @keyframes cloud-drift {
     from { transform: translateX(0); }
-    to { transform: translateX(100vw); }
+    to { transform: translateX(100cqw); }
   }
   @keyframes cloud-drift-copy {
-    from { transform: translateX(-100vw); }
+    from { transform: translateX(-100cqw); }
     to { transform: translateX(0); }
   }
   @media (max-width: 768px) {
     .cloud-image {
       --cloud-base: 0.05;
-      width: calc(4 * var(--cloud-scale) * var(--cloud-base) * var(--cloud-size) * 100vh) !important;
     }
     .cloud-near { z-index: 7 !important; --cloud-size: 0.85; }
-    .mountain-image { width: 240vw; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cloud-image { animation: none; }

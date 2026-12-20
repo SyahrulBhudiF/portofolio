@@ -8,21 +8,17 @@ import "@fontsource/vt323/400.css";
 import Analytics from "@vercel/analytics/astro";
 import SpeedInsights from "@vercel/speed-insights/astro";
 import Navbar from "../components/Navbar";
-import PixelParallaxScene from "../components/PixelParallaxScene.astro";
 
 interface Props {
   title?: string;
   description?: string;
-  /** The parallax scene has no scrim, so any page whose content sits directly
-   *  on it becomes unreadable. Off for pages that are mostly prose. */
-  scene?: boolean;
 }
 
 const {
-  scene = true,
   title = "Syahrul Bhudi Ferdiansyah – Portfolio",
-  description = "The official portfolio of Syahrul Bhudi Ferdiansyah, a Full-Stack Developer showcasing technical expertise in building scalable and efficient web applications using modern technologies such as Next.js, SvelteKit, TypeScript, Laravel, and Golang.",
+  description = "Syahrul Bhudi Ferdiansyah, a software engineer based in Indonesia. Explore my projects, work history and open source contributions.",
 } = Astro.props;
+const projectPage = Astro.url.pathname.startsWith("/projects/");
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL("/og-image.png", Astro.site);
@@ -67,11 +63,10 @@ const ogImage = new URL("/og-image.png", Astro.site);
       </script>
     )}
 </head>
-<body class={`overflow-x-hidden ${scene ? "bg-surface-base" : "bg-linear-to-b from-scene-start via-scene-middle to-scene-end bg-fixed"}`}>
-<a href="#home" class="skip-link">Skip to main content</a>
-{scene && <PixelParallaxScene />}
+<body class:list={["overflow-x-clip", projectPage && "bg-linear-to-b from-scene-start via-scene-middle to-scene-end bg-fixed"]}>
+<a href={projectPage ? "#home" : "#index"} class="skip-link">Skip to main content</a>
 <slot/>
-<Navbar client:load projectPage={Astro.url.pathname.startsWith("/projects/")}/>
+{projectPage && <Navbar client:load />}
 <SpeedInsights/>
 <Analytics/>
 </body>

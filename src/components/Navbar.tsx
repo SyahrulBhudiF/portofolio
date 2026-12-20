@@ -1,9 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-interface Props {
-  projectPage: boolean;
-}
-
 const links = [
   {
     id: "home",
@@ -32,8 +28,7 @@ const links = [
   },
 ];
 
-export default function Navbar({ projectPage }: Props) {
-  const [activeId, setActiveId] = useState(projectPage ? "projects" : "home");
+export default function Navbar() {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const navRef = useRef<HTMLElement>(null);
@@ -68,47 +63,6 @@ export default function Navbar({ projectPage }: Props) {
     };
   }, [open]);
 
-  useEffect(() => {
-    const sections = links
-      .map(({ id }) => document.getElementById(id))
-      .filter((section) => section !== null);
-
-    if (sections.length === 0) return;
-
-    const observeSections = () => {
-      const observer = new IntersectionObserver(
-        () => {
-          let currentId = "home";
-          for (const section of sections) {
-            if (section.getBoundingClientRect().top <= window.innerHeight * 0.4) {
-              currentId = section.id;
-            }
-          }
-          setActiveId(currentId);
-        },
-        {
-          rootMargin: `-${window.innerHeight * 0.3}px 0px -${window.innerHeight * 0.6}px 0px`,
-          threshold: 0,
-        },
-      );
-
-      for (const section of sections) observer.observe(section);
-      return observer;
-    };
-
-    let observer = observeSections();
-    const resize = () => {
-      observer.disconnect();
-      observer = observeSections();
-    };
-    window.addEventListener("resize", resize);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", resize);
-    };
-  }, []);
-
   return (
     <nav ref={navRef} className="site-menu" aria-label="Main navigation" data-open={open}>
       <button
@@ -131,7 +85,7 @@ export default function Navbar({ projectPage }: Props) {
               <a
                 href={`/#${id}`}
                 className="site-menu-link"
-                aria-current={activeId === id ? "location" : undefined}
+                aria-current={id === "projects" ? "location" : undefined}
                 onClick={() => {
                   if (open) {
                     setOpen(false);
