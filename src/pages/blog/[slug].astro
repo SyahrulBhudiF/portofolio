@@ -22,7 +22,7 @@ const { Content } = await render(post);
     <main id="home" class="blog-sheet">
         <Book>
             <article>
-                <a href="/#blog" data-astro-prefetch="hover">← Rabbit Holes</a>
+                <a href="/#blog" data-astro-prefetch="hover">← Blog</a>
                 <h1>{title}</h1>
                 <small>{post.data.draft && "Draft · "}Syahrul Bhudi Ferdiansyah · <time datetime={date.toISOString()}>{postDate.format(date)}</time></small>
                 <div class="prose"><Content/></div>
