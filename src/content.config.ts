@@ -118,6 +118,7 @@ export const collections = {
     loader: glob({ pattern: "*.mdx", base: "./src/content/blog" }),
     schema: z.object({
       title: z.string(),
+      topic: z.string().default("Blog"),
       description: z.string(),
       date: z.coerce.date(),
       draft: z.boolean().default(false),

@@ -58,10 +58,10 @@ async function line(text: string, color: string, center: number, height: number)
   };
 }
 
-export const GET: APIRoute<{ title: string; date: Date }> = async ({ props }) => {
+export const GET: APIRoute<{ title: string; topic: string; date: Date }> = async ({ props }) => {
   const image = await sharp(backdrop)
     .composite([
-      await line("RABBIT HOLES", "#ffdc87", 97, 32),
+      await line(props.topic.toUpperCase(), "#ffdc87", 97, 32),
       await line(props.title, "#dcbaff", 220, 148),
       await line(
         `Syahrul Bhudi Ferdiansyah  ·  ${postDate.format(props.date)}`,

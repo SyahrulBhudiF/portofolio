@@ -15,10 +15,10 @@ interface Props {
   post: CollectionEntry<"blog">;
 }
 const { post } = Astro.props;
-const { title, description, date } = post.data;
+const { title, topic, description, date } = post.data;
 const { Content } = await render(post);
 ---
-<Layout title={`${title} – Rabbit Holes`} description={description} shareImage={`/blog/${post.id}/card.png`}>
+<Layout title={`${title} – ${topic}`} description={description} shareImage={`/blog/${post.id}/card.png`}>
     <main id="home" class="blog-sheet">
         <Book>
             <article>
