@@ -14,19 +14,70 @@ interface Props {
   title?: string;
   description?: string;
   shareImage?: string;
+  article?: { title: string; date: Date; topic: string };
+  project?: { title: string; cover?: string };
   noindex?: boolean;
 }
 
+const author = {
+  "@type": "Person",
+  "@id": new URL("/#author", Astro.site),
+  name: "Syahrul Bhudi Ferdiansyah",
+  url: Astro.site,
+  jobTitle: "Software Engineer",
+  sameAs: ["https://github.com/SyahrulBhudiF", "https://www.linkedin.com/in/syahrulbhudif/"],
+};
 const {
+  article,
+  project,
   noindex = false,
-  title = "Syahrul Bhudi Ferdiansyah – Portfolio",
-  description = "Syahrul Bhudi Ferdiansyah, a software engineer based in Indonesia. Explore my projects, work history and open source contributions.",
+  title = `${author.name} – Software Engineer Portfolio`,
+  description = "Syahrul Bhudi Ferdiansyah is a software engineer in Indonesia. Explore his web and desktop projects, open source contributions, and programming blog.",
 } = Astro.props;
-const isArticle = Astro.url.pathname.startsWith("/blog/");
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(Astro.props.shareImage ?? "/og-image.png", Astro.site);
-const imageAlt = Astro.props.shareImage ? title : "リュウコ — Syahrul";
+const imageAlt = Astro.props.shareImage ? title : `${author.name} – Portfolio`;
+const published = article?.date.toISOString().slice(0, 10);
+const website = {
+  "@type": "WebSite",
+  "@id": new URL("/#website", Astro.site),
+  url: Astro.site,
+  name: author.name,
+};
+const page = {
+  url: canonical,
+  name: title,
+  description,
+  inLanguage: "en",
+  isPartOf: { "@id": website["@id"] },
+};
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    website,
+    article ? {
+      ...page,
+      "@type": "BlogPosting",
+      headline: article.title,
+      articleSection: article.topic,
+      datePublished: published,
+      image: ogImage,
+      author,
+    } : project ? {
+      ...page,
+      "@type": "WebPage",
+      author,
+      mainEntity: {
+        "@type": "CreativeWork",
+        name: project.title,
+        description,
+        image: project.cover && new URL(project.cover, Astro.site),
+        contributor: author,
+      },
+    } : { ...page, "@type": "ProfilePage", mainEntity: author },
+  ],
+};
 ---
 
 <!DOCTYPE html>
@@ -34,7 +85,16 @@ const imageAlt = Astro.props.shareImage ? title : "リュウコ — Syahrul";
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Opt in before external stylesheets arrive on a cold navigation. -->
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
+    <!-- The active tab and project pager must exist before the first snapshot. -->
+    {!noindex && <link rel="expect" href="#collaborate" blocking="render" />}
     <link rel="preload" as="font" type="font/woff2" href={silkscreenLatin} crossorigin/>
+    <slot name="preload"/>
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
@@ -43,12 +103,17 @@ const imageAlt = Astro.props.shareImage ? title : "リュウコ — Syahrul";
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <meta name="generator" content={Astro.generator}/>
     <meta name="description" content={description}/>
-    <meta name="author" content="Syahrul Bhudi Ferdiansyah"/>
-    <meta name="keywords" content="Syahrul, Bhudi, Ferdiansyah, Portfolio, Web Developer, Software Engineer, Next.js, SvelteKit, TypeScript, Laravel, Golang, DevOps, Backend Developer, Frontend Developer, Database"/>
-    {noindex ? <meta name="robots" content="noindex"/> : <link rel="canonical" href={canonical}/>}
+    <meta name="author" content={author.name}/>
+    <meta name="robots" content={noindex ? "noindex" : "max-image-preview:large"}/>
+    {!noindex && <link rel="canonical" href={canonical}/>}
+    {!noindex && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replaceAll("<", "\\u003c")} />}
+    <meta property="og:site_name" content={website.name}/>
     <meta property="og:title" content={title}/>
     <meta property="og:description" content={description}/>
-    <meta property="og:type" content={isArticle ? "article" : "website"}/>
+    <meta property="og:type" content={article ? "article" : "website"}/>
+    {article && <meta property="article:published_time" content={published}/>}
+    {article && <meta property="article:section" content={article.topic}/>}
+    {article && <meta property="article:author" content={author.url}/>}
     <meta property="og:url" content={canonical}/>
     <meta property="og:image" content={ogImage}/>
     <meta property="og:image:type" content="image/png"/>
@@ -76,65 +141,39 @@ const imageAlt = Astro.props.shareImage ? title : "リュウコ — Syahrul";
         }
       }
 
-      // Tailor MPA view transitions by route pair:
-      // - Home <-> Project: morph the single clicked cover + keep the notebook in place.
-      // - Home <-> Blog: glide the notebook & sidebar smoothly (without a vertical jump when scrolled).
-      const setupViewTransition = (vt, activation, phase) => {
+      // Only the visible cover for this project should travel between pages.
+      const shareProjectCover = (vt, activation) => {
         if (!vt || !activation?.from?.url || !activation?.entry?.url) return;
-        const fromPath = new URL(activation.from.url).pathname;
-        const toPath = new URL(activation.entry.url).pathname;
-        const projectSlug = (path) => /^\/projects\/([^/]+)\/?$/.exec(path)?.[1] ?? null;
-        const isBlog = (path) => /^\/blog\/[^/]+\/?$/.test(path);
-        const isHome = (path) => path === "/" || path === "/index.html";
-        const fromProject = projectSlug(fromPath);
-        const toProject = projectSlug(toPath);
-        const isProjectSwap =
-          (fromProject && (isHome(toPath) || toProject)) ||
-          (toProject && (isHome(fromPath) || fromProject));
-        const isBlogSwap = isBlog(fromPath) || isBlog(toPath);
-
-        let photoEl = null;
-        if (isProjectSwap) {
-          document.documentElement.dataset.vt = "project";
-          const sharedSlug =
-            (fromProject && isHome(toPath) && fromProject) ||
-            (toProject && isHome(fromPath) && toProject) ||
-            null;
-          if (sharedSlug) {
-            for (const el of document.querySelectorAll(`[data-project="${CSS.escape(sharedSlug)}"]`)) {
-              if (el instanceof HTMLElement && el.offsetParent !== null) {
-                el.style.viewTransitionName = "project-photo";
-                photoEl = el;
-                break;
-              }
-            }
-          }
-        } else if (isBlogSwap) {
-          let scrolled = false;
-          if (phase === "swap") {
-            scrolled = window.scrollY > 40;
-            try {
-              if (scrolled) sessionStorage.setItem("vt-scrolled", "1");
-              else sessionStorage.removeItem("vt-scrolled");
-            } catch { /* ignore storage errors */ }
-          } else {
-            try {
-              scrolled = sessionStorage.getItem("vt-scrolled") === "1";
-              sessionStorage.removeItem("vt-scrolled");
-            } catch { /* ignore storage errors */ }
-          }
-          document.documentElement.dataset.vt = scrolled ? "blog-scrolled" : "blog";
-        } else {
-          return;
+        const from = new URL(activation.from.url);
+        const to = new URL(activation.entry.url);
+        const isList = (url) => (url.pathname === "/" || url.pathname === "/index.html") &&
+          ["", "#index", "#projects"].includes(url.hash);
+        const path = isList(from) ? to.pathname : isList(to) ? from.pathname : "";
+        const slug = /^\/projects\/([^/]+)\/?$/.exec(path)?.[1];
+        if (!slug) return;
+        for (const el of document.querySelectorAll(`[data-project="${CSS.escape(slug)}"]`)) {
+          const rect = el.getBoundingClientRect();
+          if (rect.bottom <= 0 || rect.top >= innerHeight) continue;
+          el.style.viewTransitionName = "project-photo";
+          vt.finished.finally(() => el.style.removeProperty("view-transition-name"));
+          break;
         }
-
-        vt.finished.finally(() => {
-          delete document.documentElement.dataset.vt;
-          if (photoEl) photoEl.style.viewTransitionName = "";
-        });
       };
-      window.addEventListener("pageswap", (event) => setupViewTransition(event.viewTransition, event.activation, "swap"));
-      window.addEventListener("pagereveal", (event) => setupViewTransition(event.viewTransition, window.navigation?.activation, "reveal"));
+      window.addEventListener("pageswap", (event) => shareProjectCover(event.viewTransition, event.activation));
+      window.addEventListener("pagereveal", ({ viewTransition }) => {
+        const activation = window.navigation?.activation;
+        if (!viewTransition || !activation?.from?.url) return;
+        // Fragment scrolling can otherwise happen mid-slide. History restores its own position.
+        const tab = document.documentElement.dataset.tab;
+        if (tab && activation.navigationType !== "traverse") {
+          document.getElementById(tab)?.scrollIntoView({ behavior: "instant" });
+        }
+        const older = document.querySelector(".pager .older");
+        if (older && older.pathname === new URL(activation.from.url).pathname) {
+          viewTransition.types?.add("newer");
+        }
+        shareProjectCover(viewTransition, activation);
+      });
     </script>
     {import.meta.env.DEV && (
       <script>

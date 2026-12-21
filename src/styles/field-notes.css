@@ -1,114 +1,49 @@
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
+  /* Slide viewport snapshots, not the full height of a scrolled article. */
+  ::view-transition-group(*),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 440ms;
+    animation-timing-function: cubic-bezier(.22, .8, .25, 1);
   }
-  ::view-transition {
-    background: #19122c;
-  }
-  ::view-transition-group(root) {
-    animation-duration: 340ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    z-index: 0;
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation-fill-mode: both;
   }
   ::view-transition-old(root) {
-    animation: vt-fade-out 260ms ease-out both;
+    animation-name: push-back;
   }
   ::view-transition-new(root) {
-    animation: vt-fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-name: slide-over;
   }
-  html[data-vt="project"] .book,
-  html[data-vt="blog"] .book {
-    view-transition-name: notebook;
+  html:is(:has(.directory), :active-view-transition-type(newer))::view-transition-old(root) {
+    z-index: 1;
+    animation-name: slide-away;
   }
-  html[data-vt="blog"] aside,
-  html[data-vt="blog-scrolled"] aside {
-    view-transition-name: sidebar;
-  }
-  html[data-vt="blog-scrolled"] .directory.book {
-    view-transition-name: notebook-enter;
+  html:is(:has(.directory), :active-view-transition-type(newer))::view-transition-new(root) {
+    animation-name: pull-forward;
   }
   ::view-transition-group(project-photo) {
-    animation-duration: 380ms;
-    animation-timing-function: cubic-bezier(0.22, 0.8, 0.25, 1);
-    z-index: 3;
+    z-index: 2;
   }
   ::view-transition-old(project-photo),
   ::view-transition-new(project-photo) {
     height: 100%;
     object-fit: fill;
   }
-  ::view-transition-group(notebook) {
-    animation-duration: 380ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    overflow: clip;
-    background: var(--paper);
-    z-index: 2;
-  }
-  ::view-transition-old(notebook),
-  ::view-transition-new(notebook) {
-    height: auto;
-    width: 100%;
-    object-fit: none;
-    object-position: top center;
-  }
-  ::view-transition-old(notebook) {
-    animation: vt-fade-out 220ms ease-out both;
-  }
-  ::view-transition-new(notebook) {
-    animation: vt-fade-in 280ms 40ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  ::view-transition-group(sidebar) {
-    animation-duration: 360ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    z-index: 1;
-  }
-  ::view-transition-old(sidebar):only-child {
-    animation: vt-sidebar-out 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  ::view-transition-new(sidebar):only-child {
-    animation: vt-sidebar-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  ::view-transition-group(notebook-enter) {
-    animation-duration: 360ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    z-index: 2;
-  }
-  ::view-transition-new(notebook-enter):only-child {
-    animation: vt-sheet-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
 }
-@keyframes vt-fade-out {
-  to { opacity: 0; }
+@keyframes slide-over {
+  from { transform: translateX(100%); }
 }
-@keyframes vt-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes push-back {
+  to { transform: translateX(-18%); }
 }
-@keyframes vt-sidebar-out {
-  to {
-    opacity: 0;
-    transform: translateX(-28px);
-  }
+@keyframes slide-away {
+  to { transform: translateX(100%); }
 }
-@keyframes vt-sidebar-in {
-  from {
-    opacity: 0;
-    transform: translateX(-28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-@keyframes vt-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+@keyframes pull-forward {
+  from { transform: translateX(-18%); }
 }
 html {
   background: #19122c;

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import Rabbit from "@/assets/rabbit.svg";
+import portrait from "@/assets/rin.webp";
 import Contributions from "@/components/content/Contributions.astro";
 import { getGitHubStars } from "@/lib/github";
 import { projectImage } from "@/lib/projectImages";
@@ -49,6 +50,7 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
     element here pushes <html> past the parser's implicit <body>, the stylesheet
     links land in the body, and the page paints unstyled first. */}
 <Layout>
+    <link slot="preload" rel="preload" as="image" href={portrait.src} fetchpriority="high"/>
     <main id="home">
         <Home/>
         <Book>

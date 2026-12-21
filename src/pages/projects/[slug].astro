@@ -51,6 +51,7 @@ const { Content } = await render(project);
 
 const assetBase = `/assets/projects/${project.id}`;
 const cover = data.hasImage ? projectImage(`${assetBase}/cover.webp`) : null;
+const coverSizes = cover?.srcSet && "(max-width: 800px) 70vw, min(30vw, 480px)";
 const gallery = data.gallery.map((image) => ({
   ...image,
   ...projectImage(`${assetBase}/${image.src}`),
@@ -69,7 +70,11 @@ const sourceLinks = [
 <Layout
         title={`${data.title} – Syahrul Bhudi Ferdiansyah`}
         description={data.description}
+        project={{ title: data.title, cover: cover?.src }}
 >
+    <Fragment slot="preload">
+        {cover && <link rel="preload" as="image" href={cover.src} imagesrcset={cover.srcSet} imagesizes={coverSizes} fetchpriority="high"/>}
+    </Fragment>
     <main id="home">
         <aside>
             <div class="scene">
@@ -77,8 +82,8 @@ const sourceLinks = [
                 <a href="/#projects" class="back">← All projects</a>
                 {cover && (
                     <a class="print" data-project={projectSlug(project)} href={cover.src} target="_blank" rel="noopener" aria-label={`Open full-size ${data.title} cover`}>
-                        <img src={cover.src} srcset={cover.srcSet} sizes={cover.srcSet && "(max-width: 800px) 70vw, min(30vw, 480px)"}
-                             alt={`${data.title} cover`} fetchpriority="high" decoding="async"/>
+                        <img src={cover.src} srcset={cover.srcSet} sizes={coverSizes}
+                             alt={`${data.title} cover`} fetchpriority="high" decoding="sync"/>
                     </a>
                 )}
             </div>

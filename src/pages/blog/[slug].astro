@@ -18,7 +18,7 @@ const { post } = Astro.props;
 const { title, topic, description, date } = post.data;
 const { Content } = await render(post);
 ---
-<Layout title={`${title} – ${topic}`} description={description} shareImage={`/blog/${post.id}/card.png`}>
+<Layout title={`${title} – ${topic}`} description={description} article={post.data} noindex={post.data.draft} shareImage={`/blog/${post.id}/card.png`}>
     <main id="home" class="blog-sheet">
         <Book>
             <article>
