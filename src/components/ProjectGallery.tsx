@@ -1,6 +1,6 @@
 import { domAnimation, LazyMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import { type FC, useEffect, useRef, useState } from "react";
+import { type FC, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Magnetic from "@/components/ui/Magnetic";
 
 export interface GalleryImage {
@@ -21,6 +21,79 @@ interface GalleryItemProps {
   images: GalleryImage[];
   aspect?: string;
 }
+
+const ZoomImage: FC<{ image: GalleryImage; back: boolean }> = ({ image, back }) => {
+  const viewport = useRef<HTMLButtonElement>(null);
+  const [zoom, setZoom] = useState<{ src: string; x: number; y: number } | null>(null);
+  const point = zoom?.src === image.src ? zoom : null;
+  if (zoom && !point) setZoom(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(
+    null,
+  );
+
+  useLayoutEffect(() => {
+    const frame = viewport.current;
+    if (!frame || !point) return;
+    frame.scrollTo(point.x * frame.clientWidth, point.y * frame.clientHeight);
+  }, [point]);
+
+  return (
+    <button
+      ref={viewport}
+      type="button"
+      className="photo-zoom"
+      aria-label={`${point ? "Zoom out" : "Zoom in"}: ${image.alt}`}
+      aria-pressed={!!point}
+      onClick={(event) => {
+        if (event.detail && drag.current?.moved) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        setZoom(
+          point
+            ? null
+            : {
+                src: image.src,
+                x: event.detail ? (event.clientX - rect.left) / rect.width : 0.5,
+                y: event.detail ? (event.clientY - rect.top) / rect.height : 0.5,
+              },
+        );
+      }}
+      onPointerDown={(event) => {
+        drag.current = null;
+        if (!point || event.pointerType !== "mouse" || event.button !== 0) return;
+        const frame = event.currentTarget;
+        frame.setPointerCapture(event.pointerId);
+        drag.current = {
+          x: event.clientX,
+          y: event.clientY,
+          left: frame.scrollLeft,
+          top: frame.scrollTop,
+          moved: false,
+        };
+      }}
+      onPointerMove={(event) => {
+        const start = drag.current;
+        if (!start || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        if (!start.moved && Math.hypot(dx, dy) < 4) return;
+        start.moved = true;
+        event.currentTarget.scrollTo(start.left - dx, start.top - dy);
+      }}
+    >
+      <img
+        key={image.src}
+        className="gallery-frame"
+        draggable={false}
+        data-back={back || undefined}
+        onLoad={(event) => event.currentTarget.setAttribute("data-ready", "")}
+        onAnimationEnd={(event) => event.currentTarget.removeAttribute("data-ready")}
+        src={image.src}
+        decoding="async"
+        alt={image.alt}
+      />
+    </button>
+  );
+};
 
 // The selection belongs to the item that opened the dialog. That keeps the
 // static gallery grid outside the state update when opening or paging images.
@@ -108,22 +181,7 @@ const GalleryItem: FC<GalleryItemProps> = ({ image, index, images, aspect }) => 
             >
               <X size={20} aria-hidden />
             </button>
-            <a
-              href={active.src}
-              target="_blank"
-              rel="noopener"
-              title="Open original image in a new tab"
-            >
-              <img
-                className="gallery-frame"
-                data-back={slide.back || undefined}
-                onLoad={(event) => event.currentTarget.setAttribute("data-ready", "")}
-                onAnimationEnd={(event) => event.currentTarget.removeAttribute("data-ready")}
-                src={active.src}
-                decoding="async"
-                alt={active.alt}
-              />
-            </a>
+            <ZoomImage image={active} back={slide.back} />
             <figcaption>
               <span aria-live="polite" aria-atomic="true">
                 {active.caption ?? active.alt}

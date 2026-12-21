@@ -561,9 +561,10 @@ h2 {
   grid-template-rows: 38px 44px;
   align-items: center;
 }
-.photo-window a {
+.photo-zoom {
   display: block;
   width: fit-content;
+  height: auto;
   margin: auto;
   cursor: zoom-in;
   background: var(--paper);
@@ -571,13 +572,23 @@ h2 {
   box-shadow: 4px 4px #39274c;
   overflow: hidden;
 }
+.photo-zoom[aria-pressed="true"] {
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  cursor: zoom-out;
+}
+.photo-zoom[aria-pressed="true"] img {
+  transform-origin: top left;
+  scale: 2;
+}
 .photo-window img {
   display: block;
   width: auto;
   max-width: calc(94vw - 10px);
   max-height: calc(96dvh - 152px - var(--safe-bottom, 0px));
 }
-.photo-window button {
+.photo-window button:not(.photo-zoom) {
   display: grid;
   place-items: center;
   width: 44px;
