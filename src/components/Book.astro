@@ -26,7 +26,7 @@ const pages = Object.entries(tabs).map(([id, label]) => ({
     <footer id="collaborate">
         <span>Built with Astro, React &amp; Tailwind.<br/>Pixel art by <a href="https://nacila.itch.io/">Nacila</a>.</span>
         <i aria-hidden="true"></i>
-        <button id="keys" hidden aria-haspopup="dialog" aria-label="Keyboard shortcuts"><kbd>?</kbd> Keys</button>
+        <button id="keys" disabled aria-haspopup="dialog" aria-label="Keyboard shortcuts"><kbd>?</kbd> Keys</button>
         <a href="mailto:syahrulbhudif@ryuko.my.id">Get in touch ↗</a>
     </footer>
     <dialog id="shortcuts" aria-labelledby="keys-title">
@@ -52,8 +52,8 @@ const pages = Object.entries(tabs).map(([id, label]) => ({
     const help = document.querySelector<HTMLDialogElement>("#shortcuts")!;
     const trigger = document.querySelector<HTMLButtonElement>("#keys")!;
     const enabled = help.querySelector("input")!;
-    trigger.hidden = false;
     trigger.onclick = () => help.showModal();
+    trigger.disabled = false;
     for (const jump of help.querySelectorAll("a")) jump.onclick = () => help.close();
     for (const link of links) {
         link.addEventListener("click", event => {
@@ -116,6 +116,8 @@ const pages = Object.entries(tabs).map(([id, label]) => ({
 
 <style>
     button { cursor: pointer; white-space: nowrap; }
+    /* Reserve the shortcut's space while the browser restores scroll position. */
+    #keys:disabled { visibility: hidden; }
     kbd { font: 19px/1 "VT323", monospace; display: inline-block; min-width: 23px; padding: 1px 5px; text-align: center; border: 1px solid #78648c; box-shadow: 1px 2px #382451; background: var(--paper); }
     button:hover kbd, .jumps a:is(:hover,:focus-visible) kbd { background: #ffdc87; }
     dialog { margin: auto; width: min(370px, 92vw); padding: 20px; background: var(--paper); color: #382451; border: 2px solid; box-shadow: 6px 6px #382451; font-size: 13px; }
