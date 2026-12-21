@@ -83,6 +83,21 @@ const { Content } = await render(post);
     .prose { margin-top: 24px; border-top: 1px dashed var(--line); }
     .prose > :global(*) { margin-top: 1.2em; }
     .prose :global(h3) { font: 26px "VT323", monospace; }
+    .prose :global(table) {
+        width: 100%;
+        border-collapse: collapse;
+        line-height: 1.5;
+    }
+    .prose :global(:is(th, td)) {
+        border: 1px solid #d2c3d6;
+        padding: 10px 14px;
+        text-align: left;
+    }
+    .prose :global(th) { background: #ede3dc; color: #382451; }
+    @media (max-width: 540px) {
+        .prose :global(table) { font-size: clamp(12px, 3.6vw, 14px); }
+        .prose :global(:is(th, td)) { padding: 8px 5px; }
+    }
     .prose :global(code) {
         font-family: "Monaspace Neon", "Space Mono", monospace;
         font-feature-settings: "calt" 1, "liga" 1;
@@ -94,6 +109,7 @@ const { Content } = await render(post);
         padding: 1px 5px;
         font-size: .88em;
     }
+    .prose :global(td code) { white-space: nowrap; padding-inline: 2px; }
     .prose :global(.code-frame) {
         background: #211735;
         border: 2px solid #382451;

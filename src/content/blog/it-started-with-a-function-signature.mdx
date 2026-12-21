@@ -1,0 +1,295 @@
+---
+title: It Started with a Function Signature
+description: I can tell what a function returns. Why do I have to read the whole thing to find out what errors it throws?
+date: 2026-12-21
+draft: false
+---
+
+Take a look at this function:
+```typescript
+function store(data: UserCreateSchema): Promise<User> {
+  // ...
+}
+```
+It's just a regular `store` function. It takes `UserCreateSchema` and returns a `Promise<User>`.
+
+Nothing special here.
+
+But have u ever wondered:
+
+- Which dependencies does this function use?
+- What kinds of errors can it throw?
+- Can we run it without connecting to a real database?
+
+Now I have to open `store`, check what it calls, open those functions too, and so on. Sometimes I just want to know what to put inside my `catch` block.
+
+Even with AI, I still have to check if it got everything right.
+
+TypeScript already tells me what goes in and what comes out. Would be nice if it could tell me the errors and dependencies too, right?
+
+Something like this:
+```typescript
+function store(data: UserCreateSchema):
+  Effect<User, DatabaseError | UserAlreadyExists, Database> {
+  // ...
+}
+```
+
+Oh, the user might already exist. Couldn't tell that from `Promise<User>`.
+
+That's what got me interested in **typed effects**.
+
+## Three Letters: A, E, and R
+```
+         ┌─── Represents the success type
+         │        ┌─── Represents the error type
+         │        │      ┌─── Represents required dependencies
+         ▼        ▼      ▼
+Effect<Success, Error, Requirements>
+```
+You'll often see this written as `Effect<A, E, R>`. `A` is what you get on success, `E` is the error type, and `R` is what you need to run it.
+
+Back to `store`:
+```typescript
+function store(data: UserCreateSchema):
+  Effect<User, DatabaseError | UserAlreadyExists, Database> {
+  // ...
+}
+```
+If everything goes well, we get a `User`. Otherwise we might get a `DatabaseError` or `UserAlreadyExists`. And yeah, we need a `Database` to run it.
+
+### What About `never`?
+
+What if there's no database involved? Or no errors to handle?
+```typescript
+Effect<number, never, never>
+
+Effect<User, UserNotFoundError, never>
+
+Effect<User[], DatabaseError, Database>
+```
+- The first has no expected errors or contextual dependencies.
+- The second can fail with `UserNotFoundError` but requires no contextual dependencies.
+- The third can fail with `DatabaseError` and requires a `Database` service.
+
+So `never` in `R` means there's nothing left to provide. In `E`, it means there are no *expected* errors. The code can still have bugs.
+
+### Let's Send a Welcome Email Too
+```typescript
+declare function store(data: UserCreateSchema):
+  Effect<User, DatabaseError, Database>
+
+declare function sendEmail(user: User):
+  Effect<void, EmailError, Mailer>
+```
+What happens when we combine these two operations?
+```ts
+const program = store(data).pipe(
+  Effect.flatMap(sendEmail)
+)
+```
+TypeScript infers the following type:
+```ts
+Effect<void, DatabaseError | EmailError, Database | Mailer>
+```
+I didn't write `DatabaseError | EmailError` anywhere. Same goes for `Database | Mailer`.
+
+> Where did my `User` go? `Effect.flatMap` gives us the result of the last effect. In this case it's `sendEmail`, so we get `void`.
+
+### Handling Errors
+The user is already in the database. Do I really want to tell them registration failed just because I couldn't send a welcome email?
+
+With `async` and `await`, we'd probably do something like this:
+```ts
+const user = await store(data)
+
+try {
+  await sendEmail(user)
+} catch (error) {
+  // error: unknown
+}
+```
+There's that `unknown` again. In strict mode, if I only want to handle `EmailError`, I have to check the type myself:
+
+```ts
+try {
+  await sendEmail(user)
+} catch (error) {
+  if (error instanceof EmailError) {
+    // Handle email delivery failure
+  } else {
+    throw error
+  }
+}
+```
+
+But does `sendEmail` even throw an `EmailError`? Back to reading the implementation.
+
+With Effect:
+```ts
+const program = store(data).pipe(
+  Effect.tap((user) =>
+    sendEmail(user).pipe(
+      Effect.catchTag("EmailError", (error) =>
+        Effect.logWarning("Failed to send welcome email", error)
+      )
+    )
+  )
+)
+```
+
+If we're using tagged errors, hover over `error` inside `catchTag`. It's already an `EmailError`.
+
+Also, I switched to `Effect.tap` because I still want my `User` back after sending the email.
+
+Before handling the error:
+```ts
+Effect<User, DatabaseError | EmailError, Database | Mailer>
+```
+
+After handling the error:
+```ts
+Effect<User, DatabaseError, Database | Mailer>
+```
+
+`EmailError` is gone. We logged the failure and moved on.
+
+But why don't we handle `DatabaseError` as well?
+
+Well, if `store` fails, what `User` am I supposed to return? I'd rather let the caller handle that one.
+
+And if I try to catch `ValidationError` for some reason:
+```ts
+sendEmail(user).pipe(
+  Effect.catchTag("ValidationError", (error) =>
+    Effect.logWarning("Validation failed", error)
+  )
+)
+
+// Compile-time error:
+// "ValidationError" is not a valid error tag
+```
+
+TypeScript complains. `sendEmail` only has `EmailError` in its error channel.
+
+### Providing Dependencies
+
+We've handled `EmailError`, but look at `R`:
+```ts
+Effect<User, DatabaseError, Database | Mailer>
+```
+
+We still need both `Database` and `Mailer`. What if we just run it anyway?
+```ts
+await Effect.runPromise(program)
+
+// Type error: unresolved requirements
+// Database | Mailer
+```
+Yeah, that's a type error. `Effect.runPromise` expects `R` to be `never`.
+
+Let's provide the database service first:
+```ts
+const withDatabase = program.pipe(
+  Effect.provideService(Database, database)
+)
+```
+
+Here's the resulting type:
+```ts
+Effect<User, DatabaseError, Mailer>
+```
+
+One down. Now for `Mailer`:
+```ts
+const runnable = withDatabase.pipe(
+  Effect.provideService(Mailer, mailer)
+)
+```
+```ts
+Effect<User, DatabaseError, never>
+```
+
+Now we can run it.
+
+Remember the question about running `store` without a real database? Here's what I'd use in production vs. in a test:
+```ts
+// Production
+const production = program.pipe(
+  Effect.provideService(Database, postgresDatabase),
+  Effect.provideService(Mailer, smtpMailer)
+)
+```
+```ts
+// Testing
+const testing = program.pipe(
+  Effect.provideService(Database, inMemoryDatabase),
+  Effect.provideService(Mailer, mockMailer)
+)
+```
+
+It's still the same `program`. I don't have to touch `store` at all.
+
+Dependency injection is nothing new. What I like here is that if I forget the mock mailer, TypeScript tells me exactly what's missing.
+
+### What If Effects Were Part of the Language?
+
+I came across a systems programming language called **[Blood](https://blood-lang.org)**. Look at this function signature:
+
+```rust
+fn proc_write(name: str, text: str)
+    needs { std.os.Libc }
+    fails { std.os.Errno }
+{
+    let fd = std.os.open("/proc/$name", std.os.O_WRONLY, 0)?
+    defer std.os.close_quiet(move fd)
+    std.os.write_all(fd, text)?
+}
+```
+Does that look familiar?
+
+`needs` and `fails`. That's so cool and gorgeous.
+
+I haven't even read the body yet and I already know this function needs `Libc` and can fail with `Errno`.
+
+In Effect TS, that would look something like this:
+```ts
+Effect<void, Errno, Libc>
+```
+
+| Concept            | Effect TS        | Blood       |
+| ------------------ | ---------------- | ----------- |
+| Success            | `A`              | Return type |
+| Errors             | `E`              | `fails`     |
+| Requirements       | `R`              | `needs`     |
+| Providing services | `Effect.provide` | `provide`   |
+
+There's one difference though. In TypeScript I can still import a database client directly inside `store` and use it without `Database` ever showing up in `R`.
+
+Effect is a library. In Blood, `needs` and `fails` are part of the language itself, and the compiler checks them.
+
+### Is It Worth the Complexity?
+For a single `store` function? Probably overkill.
+
+But if I have to open five files just to figure out what to put in that `catch` block, I'd rather read the longer function signature.
+
+Personally, I'll keep using Effect whenever I can.
+
+**It's Effect or Die, after all.**
+
+<img src="/assets/blog/effect.svg" alt="Effect or Die logo by Nuarthy" width="1035" height="556" loading="lazy" />
+
+### References
+
+- [Effect TS](https://effect.website/)
+- [The Effect Type](https://effect.website/docs/v4/getting-started/the-effect-type)
+- [Building Pipelines](https://effect.website/docs/v4/getting-started/building-pipelines)
+- [Expected Errors](https://effect.website/docs/v4/error-management/expected-errors)
+- [Managing Services](https://effect.website/docs/v4/requirements-management/services)
+- [Blood Language](https://blood-lang.org/)
+- [Blood — GitHub Repository](https://github.com/anomalyco/blood)
+- [Instagram Post](https://www.instagram.com/p/Dg94SWsEsgO/)
+
+### Artwork Credits
+
+- [Effect or Die — VTuber Logo by Nuarthy](https://nuarthy.my.id/designs/effect-or-die-vtuber-logo)
