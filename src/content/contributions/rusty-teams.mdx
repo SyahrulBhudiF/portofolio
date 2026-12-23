@@ -1,0 +1,16 @@
+---
+title: rusty-teams
+repository: https://github.com/danieldaeschle/rusty-teams
+entries:
+  - title: Resume interrupted update downloads and show the failure cause
+    date: 2026-12-22
+    description: Streamed Linux update downloads to disk with automatic resume and retries, and separated download, update-check, and install failures so the dialog shows the underlying cause and offers Retry.
+    highlights:
+      - Streamed release assets to a locked partial file in 64 KiB chunks with up to three attempts, resuming only when the saved SHA-256 digest and the server's byte range match.
+      - Verified the completed file through a memory map instead of allocating a second asset-sized buffer, keeping the existing SHA-256 and signature checks.
+      - Kept the partial file for Retry after a failed download and added a localized download-failure message with the full error source chain across all 15 locales.
+      - Kept update-check failures distinct from install failures and made the Windows manual check distinguish download errors from release-feed errors.
+    pullRequest: https://github.com/danieldaeschle/rusty-teams/pull/1394
+    issues:
+      - https://github.com/danieldaeschle/rusty-teams/issues/1393
+---
